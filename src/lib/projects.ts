@@ -62,3 +62,22 @@ export const projects: Project[] = [
 ];
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
+
+/** Arabic copy per project, keyed by slug. */
+export const projectsAr: Record<string, { category: string; description: string; overview: string }> = {
+  "nu-art": { category: "فن وإبداع", description: "متجر جريء بألوان لافتة لبراند فني.", overview: "هوية حمراء لافتة تمتد عبر تجربة طلب مرحة تراعي المنطقة، مصممة لبراند فني وإبداعي." },
+  eliite: { category: "جمال وأسلوب حياة", description: "حضور دافئ وأنيق لبراند جمال وأسلوب حياة.", overview: "درجات العنابي العميقة وخطوط بلغتين وصور غنية تصنع بيتاً رقمياً راقياً لبراند جمال وأسلوب حياة." },
+  "unique-dose": { category: "تجارة إلكترونية", description: "منيو ومتجر إلكتروني مبهج بلمسة تحريرية.", overview: "درجات الكريمي الناعمة وعناوين بخط اليد تؤطر تجربة تسوق واضحة حسب الفئات." },
+  scooopd: { category: "حلويات وأطعمة", description: "متجر حلويات نظيف يضع المنتج أولاً.", overview: "تصميم واثق بالأبيض والأسود يخلي الحلويات هي البطل، مع إضافة سريعة للسلة." },
+  solo: { category: "عطور وتجارة إلكترونية", description: "متجر عطور فاخر بطابع سينمائي داكن.", overview: "ذهبي على أسود وشعار متوهج وافتتاحية مسرحية تحدد طابع براند عطور فاخر." },
+  lettera: { category: "مقهى وأسلوب حياة", description: "منيو مقهى مرسوم يحكي قصة.", overview: "رسومات يدوية ودرجات أخضر عميقة تنقل شخصية المقهى إلى منيو رقمي بسيط وجميل." },
+  "granola-store": { category: "تجارة إلكترونية", description: "متجر هادئ ومريح للجرانولا اليومية.", overview: "ألوان محايدة هادئة ومساحات واسعة وتصوير ناعم لرحلة تسوق ودودة." },
+  olivier: { category: "مطعم", description: "منيو مطعم غني بالصور.", overview: "صور أطباق بعرض كامل وعناوين بلغتين تمنح المطعم منيو جذاب يفتح الشهية." },
+  "saleh-3d": { category: "تصميم ثلاثي الأبعاد وتقنية", description: "كتالوج لقطع مطبوعة بتقنية ثلاثية الأبعاد حسب الطلب.", overview: "كتالوج واضح وسهل التصفح يعرض منتجات مطبوعة ثلاثية الأبعاد مخصصة حسب الفئة." },
+  "dot-perfume": { category: "عطور", description: "عرض عطور مسرحي بأجواء داكنة.", overview: "كشف بستارة مسرح وألوان داكنة يقدّم كل عطر كنجم العرض." },
+  misto: { category: "مقهى ومطعم", description: "منيو مقهى مرح ومليء بالطاقة.", overview: "أخضر زيتوني ولمسات مشرقة وخطوط واثقة تمنح مقهى قهوة مختصة منيو ممتع لا يُنسى." },
+  mivara: { category: "فن وتجارة إلكترونية", description: "متجر بطابع معرض لقطع فنية يدوية.", overview: "إطارات مقوسة ومساحات بيضاء هادئة وخط عربي أنيق تحوّل متجر فن يدوي إلى معرض." },
+};
+
+/** Project with category/description/overview in the requested language. */
+export const localize = (p: Project, lang: "en" | "ar"): Project => (lang === "ar" && projectsAr[p.slug] ? { ...p, ...projectsAr[p.slug] } : p);

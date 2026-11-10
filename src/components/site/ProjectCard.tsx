@@ -1,12 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import type { Project } from "@/lib/projects";
+import { localize, type Project } from "@/lib/projects";
+import { useLang } from "@/lib/i18n";
 
-export function ProjectCard({ project, index, tall }: { project: Project; index: number; tall?: boolean }) {
+export function ProjectCard({ project: raw, index, tall }: { project: Project; index: number; tall?: boolean }) {
+  const { lang, t } = useLang();
+  const project = localize(raw, lang);
   return (
     <article className="group">
       <Link to="/work/$slug" params={{ slug: project.slug }} className="block overflow-hidden bg-card">
-        <img src={project.image} alt={`${project.name} website homepage`} loading="lazy"
+        <img src={project.image} alt={`${project.name} — ${t.work.homepage}`} loading="lazy"
           className={`w-full object-cover object-top transition-transform duration-[1400ms] ease-[var(--ease-lux)] group-hover:scale-[1.04] ${tall ? "aspect-[4/5]" : "aspect-[16/10]"}`} />
       </Link>
       <div className="mt-5 flex items-start justify-between gap-6">
@@ -19,7 +22,7 @@ export function ProjectCard({ project, index, tall }: { project: Project; index:
         </div>
         <a href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} website`}
           className="eyebrow flex shrink-0 items-center gap-1 border-b border-foreground pb-1 transition-opacity hover:opacity-60">
-          Visit Website <ArrowUpRight className="size-3.5" />
+          {t.work.visit} <ArrowUpRight className="size-3.5 flip-rtl" />
         </a>
       </div>
     </article>

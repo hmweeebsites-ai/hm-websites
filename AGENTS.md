@@ -32,3 +32,5 @@ use the editor.
 ## Project rules
 - Portfolio projects live only in `src/lib/projects.ts`, contact details only in `src/lib/contact.ts` — every page reads from these so edits happen in one place.
 - Project images are real screenshots of the live sites in `src/assets/work/`; never replace with fabricated mockups.
+
+- Site copy lives in `src/lib/translations.ts` (en/ar, same shape); `src/lib/i18n.tsx` provides language + RTL. Why: one place for bilingual text.

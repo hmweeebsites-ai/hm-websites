@@ -180,3 +180,13 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
 }
+
+/* Arabic (RTL) typography */
+html[dir="rtl"] {
+  --font-display: "Noto Naskh Arabic", "Instrument Serif", serif;
+  --font-body: "IBM Plex Sans Arabic", "Manrope", sans-serif;
+}
+html[dir="rtl"] .eyebrow { letter-spacing: 0; font-size: 0.85rem; }
+html[dir="rtl"] .display { letter-spacing: 0; line-height: 1.25; }
+html[dir="rtl"] .italic { font-style: normal; }
+html[dir="rtl"] .flip-rtl { transform: scaleX(-1); }

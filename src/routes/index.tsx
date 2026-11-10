@@ -4,62 +4,70 @@ import { ProjectGrid } from "@/components/site/ProjectCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
 import { Services } from "@/components/site/Services";
 import { ContactSection } from "@/components/site/ContactSection";
+import { Pricing } from "@/components/site/Pricing";
+import { SmallBusiness } from "@/components/site/SmallBusiness";
 import { Reveal } from "@/components/site/Reveal";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "HM.websites — We Build Digital Experiences" },
-      { name: "description", content: "HM.websites crafts distinctive digital experiences for ambitious brands. Explore 12 websites we've designed." },
-      { property: "og:title", content: "HM.websites — We Build Digital Experiences" },
-      { property: "og:description", content: "Crafting distinctive digital experiences for ambitious brands." },
+      { title: "HM.websites — Professional Websites for Small Businesses" },
+      { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 125." },
+      { property: "og:title", content: "HM.websites — Your Business Deserves a Professional Website" },
+      { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 125." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
 });
 
 function Index() {
+  const { t } = useLang();
+  const h = t.hero;
   const [a, b, c] = [projects[4]!, projects[1]!, projects[5]!];
   return (
     <>
       <section className="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1440px] flex-col justify-between overflow-hidden px-6 pb-10 pt-16 md:px-10">
-        <div aria-hidden className="pointer-events-none absolute right-6 top-10 hidden w-[38%] md:block lg:right-10">
+        <div aria-hidden className="pointer-events-none absolute end-6 top-10 hidden w-[34%] md:block lg:end-10">
           <img src={a.image} alt="" className="rise w-[70%] shadow-2xl" style={{ animationDelay: "300ms" }} />
-          <img src={b.image} alt="" className="rise -mt-16 ml-auto w-[62%] shadow-2xl" style={{ animationDelay: "500ms" }} />
-          <img src={c.image} alt="" className="rise -mt-10 ml-[12%] w-[50%] shadow-2xl" style={{ animationDelay: "700ms" }} />
+          <img src={b.image} alt="" className="rise -mt-16 ms-auto w-[62%] shadow-2xl" style={{ animationDelay: "500ms" }} />
+          <img src={c.image} alt="" className="rise -mt-10 ms-[12%] w-[50%] shadow-2xl" style={{ animationDelay: "700ms" }} />
         </div>
-        <p className="eyebrow rise text-muted-foreground">Digital Agency — Portfolio</p>
-        <div className="relative max-w-4xl">
-          <h1 className="display rise text-[17vw] md:text-[9.5vw] lg:text-[8.5rem]" style={{ animationDelay: "120ms" }}>
-            We Build <br /><span className="italic">Digital</span> Experiences.
+        <p className="eyebrow rise text-muted-foreground">{h.eyebrow}</p>
+        <div className="relative max-w-4xl md:max-w-[60%]">
+          <h1 className="display rise text-[13vw] md:text-[7vw] lg:text-[7rem]" style={{ animationDelay: "120ms" }}>
+            {h.title1} <span className="italic">{h.title2}</span> {h.title3}
           </h1>
-          <p className="rise mt-8 max-w-md text-lg text-muted-foreground" style={{ animationDelay: "250ms" }}>
-            Crafting distinctive digital experiences for ambitious brands.
-          </p>
+          <p className="rise mt-8 max-w-md text-lg text-muted-foreground" style={{ animationDelay: "250ms" }}>{h.desc}</p>
           <div className="rise mt-10 flex flex-wrap gap-4" style={{ animationDelay: "380ms" }}>
-            <Link to="/work" className="eyebrow bg-primary px-8 py-4 text-primary-foreground transition-opacity hover:opacity-80">Explore Our Work</Link>
-            <Link to="/contact" className="eyebrow border border-foreground px-8 py-4 transition-colors hover:bg-foreground hover:text-background">Let's Work Together</Link>
+            <Link to="/work" className="eyebrow bg-primary px-8 py-4 text-primary-foreground transition-opacity hover:opacity-80">{h.cta1}</Link>
+            <Link to="/pricing" className="eyebrow border border-foreground px-8 py-4 transition-colors hover:bg-foreground hover:text-background">{h.cta2}</Link>
           </div>
         </div>
         <div className="flex items-end justify-between">
           <div className="flex items-center gap-3">
             <span className="relative block h-12 w-px overflow-hidden bg-border"><span className="scroll-cue absolute inset-0 bg-foreground" /></span>
-            <span className="eyebrow text-muted-foreground">Scroll</span>
+            <span className="eyebrow text-muted-foreground">{h.scroll}</span>
           </div>
-          <span className="eyebrow text-muted-foreground">{projects.length} Selected Projects</span>
+          <span className="eyebrow text-muted-foreground">{h.from}</span>
         </div>
       </section>
 
+      <SmallBusiness />
+
       <section className="mx-auto max-w-[1440px] px-6 py-28 md:px-10">
         <Reveal className="mb-20 flex flex-wrap items-end justify-between gap-6 border-b border-border pb-10">
-          <h2 className="display text-6xl md:text-8xl">Our Selected <span className="italic">Work</span></h2>
-          <Link to="/work" className="eyebrow link-line pb-1">View all projects</Link>
+          <h2 className="display text-6xl md:text-8xl">{t.work.title1} <span className="italic">{t.work.title2}</span></h2>
+          <Link to="/work" className="eyebrow link-line pb-1">{t.work.viewAll}</Link>
         </Reveal>
         <ProjectGrid items={projects} />
       </section>
 
-      <AboutBlock />
+      <Pricing />
       <Services />
+      <AboutBlock />
       <ContactSection />
     </>
   );
