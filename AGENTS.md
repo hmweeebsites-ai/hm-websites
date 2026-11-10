@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Portfolio projects live only in `src/lib/projects.ts`, contact details only in `src/lib/contact.ts` — every page reads from these so edits happen in one place.
+- Project images are real screenshots of the live sites in `src/assets/work/`; never replace with fabricated mockups.
