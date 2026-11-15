@@ -10,6 +10,7 @@ import saleh from "@/assets/work/saleh-3d.jpg";
 import dot from "@/assets/work/dot-perfume.jpg";
 import misto from "@/assets/work/misto.jpg";
 import mivara from "@/assets/work/mivara.jpg";
+import enduro from "@/assets/work/enduro.jpg";
 
 export type Project = {
   slug: string;
@@ -59,6 +60,9 @@ export const projects: Project[] = [
   { slug: "mivara", name: "MIVARA", url: "https://mivara-store.lovable.app", category: "Art & E-commerce", image: mivara,
     description: "A gallery-like store for handmade art pieces.",
     overview: "Arched frames, quiet whitespace and elegant Arabic type turn a handmade art shop into a gallery." },
+  { slug: "enduro", name: "ENDURO.AE", url: "https://enduroaee.com", category: "Sports & E-commerce", image: enduro,
+    description: "A bold, rider-focused sports eyewear store.",
+    overview: "High-contrast typography, rider photography and a streamlined shop bring performance eyewear and order tracking together for UAE riders." },
 ];
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
@@ -77,6 +81,7 @@ export const projectsAr: Record<string, { category: string; description: string;
   "dot-perfume": { category: "عطور", description: "عرض عطور مسرحي بأجواء داكنة.", overview: "كشف بستارة مسرح وألوان داكنة يقدّم كل عطر كنجم العرض." },
   misto: { category: "مقهى ومطعم", description: "منيو مقهى مرح ومليء بالطاقة.", overview: "أخضر زيتوني ولمسات مشرقة وخطوط واثقة تمنح مقهى قهوة مختصة منيو ممتع لا يُنسى." },
   mivara: { category: "فن وتجارة إلكترونية", description: "متجر بطابع معرض لقطع فنية يدوية.", overview: "إطارات مقوسة ومساحات بيضاء هادئة وخط عربي أنيق تحوّل متجر فن يدوي إلى معرض." },
+  enduro: { category: "رياضة وتجارة إلكترونية", description: "متجر جريء لنظارات رياضية مصممة للفرسان.", overview: "خطوط عالية التباين وصور للفرسان وتجربة تسوق سلسة تجمع النظارات الرياضية وتتبع الطلبات لفرسان الإمارات." },
 };
 
 /** Project with category/description/overview in the requested language. */
