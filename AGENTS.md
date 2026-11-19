@@ -34,3 +34,4 @@ use the editor.
 - Project images are real screenshots of the live sites in `src/assets/work/`; never replace with fabricated mockups.
 
 - Site copy lives in `src/lib/translations.ts` (en/ar, same shape); `src/lib/i18n.tsx` provides language + RTL. Why: one place for bilingual text.
+- All prices live in `src/lib/pricing.ts` (`calcTotals`); WhatsApp order text is built in `src/lib/order-message.ts`. Why: one place for price changes.

@@ -9,6 +9,7 @@ export const nav = [
   { to: "/work", key: "work" },
   { to: "/pricing", key: "pricing" },
   { to: "/about", key: "about" },
+  { to: "/customize", key: "customize" },
   { to: "/contact", key: "contact" },
 ] as const;
 

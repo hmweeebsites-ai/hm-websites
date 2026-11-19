@@ -1,0 +1,170 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Check, Info } from "lucide-react";
+import { useLang } from "@/lib/i18n";
+import { whatsappLink } from "@/lib/contact";
+import { BASE_PRICE, SERVICES, ADMIN_OPTIONS, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "@/lib/pricing";
+import { buildOrderMessage, type OrderForm } from "@/lib/order-message";
+import { PaymentPolicy } from "@/components/site/PaymentPolicy";
+
+export const Route = createFileRoute("/customize")({
+  head: () => ({
+    meta: [
+      { title: "Build Your Website — Live Pricing | HM.websites" },
+      { name: "description", content: "Choose your website services and see the price instantly. Base website AED 100. Pay after delivery and review, with an optional deposit." },
+      { property: "og:title", content: "Build Your Website — HM.websites" },
+      { property: "og:description", content: "Customize your website and get a live price, then send your request on WhatsApp." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Customize,
+});
+
+const input = "w-full border-0 border-b border-border bg-transparent py-3 placeholder:text-muted-foreground focus:border-foreground focus:outline-none";
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-border pt-8">
+      <p className="eyebrow text-muted-foreground">0{n}</p>
+      <h2 className="display mt-2 text-4xl">{title}</h2>
+      <div className="mt-6">{children}</div>
+    </section>
+  );
+}
+
+function Option({ active, onClick, name, desc, price, radio }: { active: boolean; onClick: () => void; name: string; desc: string; price: string; radio?: boolean }) {
+  return (
+    <button type="button" role={radio ? "radio" : "checkbox"} aria-checked={active} onClick={onClick}
+      className={`flex w-full items-start gap-4 border p-5 text-start transition-all duration-300 ${active ? "border-foreground bg-secondary/60" : "border-border hover:border-foreground/50"}`}>
+      <span className={`mt-1 grid size-5 shrink-0 place-items-center border border-foreground transition-colors ${radio ? "rounded-full" : ""} ${active ? "bg-foreground text-background" : ""}`}>
+        {active && <Check className="size-3" />}
+      </span>
+      <span className="flex-1"><span className="block font-medium">{name}</span><span className="mt-1 block text-sm text-muted-foreground">{desc}</span></span>
+      <span className="display text-xl whitespace-nowrap">{price}</span>
+    </button>
+  );
+}
+
+function Customize() {
+  const { t, lang } = useLang();
+  const c = t.customize;
+  const [services, setServices] = useState<ServiceId[]>([]);
+  const [admin, setAdmin] = useState<AdminId | null>(null);
+  const [plan, setPlan] = useState<PaymentPlan>("after");
+  const [agreed, setAgreed] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [phoneErr, setPhoneErr] = useState(false);
+  const [f, setF] = useState<OrderForm>({ name: "", business: "", phone: "", email: "", prefLang: lang, notes: "", domain: "" });
+  const tot = calcTotals(services, admin);
+  const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const ok = /^\+?[0-9\s-]{8,15}$/.test(f.phone.trim());
+    setPhoneErr(!ok);
+    if (!ok || !e.currentTarget.reportValidity()) return;
+    window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, f)), "_blank", "noopener");
+    setSent(true);
+  };
+
+  const Line = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
+    <div className={`flex justify-between gap-4 py-2 ${strong ? "font-medium" : "text-ink-muted"}`}><span>{k}</span><span className="whitespace-nowrap">{v}</span></div>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-6 pb-28 pt-16 md:px-10">
+      <header className="mb-16 max-w-3xl">
+        <p className="eyebrow text-muted-foreground">{c.eyebrow}</p>
+        <h1 className="display mt-4 text-6xl md:text-8xl">{c.title1} <span className="italic">{c.title2}</span></h1>
+        <p className="mt-6 text-lg text-muted-foreground">{c.desc}</p>
+      </header>
+      <form onSubmit={submit} className="grid gap-12 lg:grid-cols-12">
+        <div className="space-y-14 lg:col-span-7">
+          <Step n={1} title={c.s1}>
+            <div className="flex items-start gap-4 border border-foreground bg-secondary/60 p-5">
+              <span className="mt-1 grid size-5 place-items-center bg-foreground text-background"><Check className="size-3" /></span>
+              <span className="flex-1 font-medium">{c.baseName}<span className="eyebrow ms-3 text-muted-foreground">{c.required}</span></span>
+              <span className="display text-xl">{c.aed(BASE_PRICE)}</span>
+            </div>
+          </Step>
+          <Step n={2} title={c.s2}>
+            <div className="space-y-3">
+              {SERVICES.map((s) => <Option key={s.id} active={services.includes(s.id)} onClick={() => toggle(s.id)} name={c.svc[s.id].name} desc={c.svc[s.id].desc} price={`+${c.aed(s.price)}`} />)}
+            </div>
+            {tot.domainPending && (
+              <div className="mt-4 border border-border p-5">
+                <p className="flex gap-3 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" />{c.domainInfo}</p>
+                <input dir="ltr" className={`${input} mt-4 text-start`} placeholder={c.domainField} aria-label={c.domainField} value={f.domain} onChange={set("domain")} />
+              </div>
+            )}
+          </Step>
+          <Step n={3} title={c.s3}>
+            <p className="mb-4 text-sm text-muted-foreground">{c.adminHint}</p>
+            <div role="radiogroup" aria-label={c.s3} className="space-y-3">
+              <Option radio active={admin === null} onClick={() => setAdmin(null)} name={c.adm.none.name} desc={c.adm.none.desc} price={c.aed(0)} />
+              {ADMIN_OPTIONS.map((a) => <Option radio key={a.id} active={admin === a.id} onClick={() => setAdmin(a.id)} name={c.adm[a.id].name} desc={c.adm[a.id].desc} price={`+${c.aed(a.price)}`} />)}
+            </div>
+          </Step>
+          <Step n={4} title={c.s4}>
+            <div className="grid gap-6 md:grid-cols-2">
+              <input required className={input} placeholder={c.fName} aria-label={c.fName} value={f.name} onChange={set("name")} />
+              <input required className={input} placeholder={c.fBusiness} aria-label={c.fBusiness} value={f.business} onChange={set("business")} />
+              <div>
+                <input required type="tel" dir="ltr" className={`${input} text-start`} placeholder={c.fPhone} aria-label={c.fPhone} value={f.phone} onChange={set("phone")} aria-invalid={phoneErr} />
+                {phoneErr && <p role="alert" className="mt-2 text-sm text-destructive">{c.errPhone}</p>}
+              </div>
+              <input type="email" dir="ltr" className={`${input} text-start`} placeholder={c.fEmail} aria-label={c.fEmail} value={f.email} onChange={set("email")} />
+              <label className="md:col-span-2"><span className="eyebrow text-muted-foreground">{c.fLang}</span>
+                <select className={input} value={f.prefLang} onChange={set("prefLang")}><option value="ar">{c.langAr}</option><option value="en">{c.langEn}</option></select>
+              </label>
+              <textarea rows={3} className={`${input} md:col-span-2`} placeholder={c.fNotes} aria-label={c.fNotes} value={f.notes} onChange={set("notes")} />
+            </div>
+          </Step>
+          <Step n={5} title={c.s5}>
+            <div role="radiogroup" aria-label={c.plan} className="space-y-3">
+              <Option radio active={plan === "after"} onClick={() => setPlan("after")} name={c.planAfter} desc={c.planAfterDesc} price="" />
+              <Option radio active={plan === "deposit"} onClick={() => setPlan("deposit")} name={c.planDeposit} desc={c.planDepositDesc} price="" />
+            </div>
+          </Step>
+          <PaymentPolicy />
+          <label className="flex cursor-pointer items-start gap-4 border border-foreground p-5">
+            <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-5 accent-foreground" />
+            <span className="font-medium">{c.agree}</span>
+          </label>
+        </div>
+
+        <aside className="lg:col-span-5">
+          <div className="sticky top-24 bg-ink p-8 text-ink-foreground md:p-10">
+            <p className="eyebrow text-ink-muted">{c.sum}</p>
+            <div className="mt-6 border-b border-ink-border pb-4 text-sm">
+              <Line k={c.baseName} v={c.aed(BASE_PRICE)} />
+              {SERVICES.filter((s) => services.includes(s.id)).map((s) => <Line key={s.id} k={c.svc[s.id].name} v={c.aed(s.price)} />)}
+              <Line k={c.adm[admin ?? "none"].name} v={c.aed(ADMIN_OPTIONS.find((a) => a.id === admin)?.price ?? 0)} />
+            </div>
+            <Line strong k={c.setupTotal} v={c.aed(tot.setup)} />
+            {tot.domainPending && <Line k={c.domainCost} v={c.pending} />}
+            <div className="mt-4 border-t border-ink-border pt-4 text-sm">
+              <Line k={c.subLine} v={c.subValue} />
+              <Line k={c.annual} v={c.aed(tot.annual)} />
+            </div>
+            <div className="mt-4 border-t border-ink-border pt-4">
+              <p className="eyebrow text-ink-muted">{c.firstPay}</p>
+              <p className="display mt-2 text-6xl">{c.aed(tot.firstPayment)}</p>
+            </div>
+            <div className="mt-6 border-t border-ink-border pt-4 text-sm">
+              <Line strong k={c.plan} v={plan === "deposit" ? c.planDeposit : c.planAfter} />
+              <Line k={c.remaining} v={c.aed(tot.firstPayment)} />
+              <p className="text-ink-muted">{plan === "deposit" ? c.remainingDeposit : c.dueAfter}</p>
+            </div>
+            <p className="mt-6 text-xs text-ink-muted">{c.subInfo}</p>
+            <p className="mt-3 text-xs text-ink-muted">{c.payNote}</p>
+            <button type="submit" disabled={!agreed} className="eyebrow mt-8 w-full bg-ink-foreground px-8 py-4 text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40">{c.submit}</button>
+            {sent && <p role="status" className="mt-4 text-sm">{c.after}</p>}
+          </div>
+        </aside>
+      </form>
+    </div>
+  );
+}

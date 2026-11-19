@@ -1,20 +1,32 @@
 import { describe, expect, it } from "vitest";
+import { calcTotals, SERVICES, ADMIN_OPTIONS, SUBSCRIPTION } from "@/lib/pricing";
+import { buildOrderMessage } from "@/lib/order-message";
 import { en, ar } from "@/lib/translations";
 
+const form = { name: "Sara", business: "Bakery", phone: "0501234567", email: "", prefLang: "en" as const, notes: "", domain: "" };
+
 describe("approved pricing", () => {
-  it("professional website is AED 125 one-time", () => {
-    expect(en.pricing.main.price).toBe("AED 125");
-    expect(ar.pricing.main.price).toBe("125 درهم");
+  it("base website alone is AED 100", () => expect(calcTotals([], null).setup).toBe(100));
+  it("add-on prices", () => {
+    expect(Object.fromEntries(SERVICES.map((s) => [s.id, s.price]))).toEqual({ ziina: 40, domain: 20, orders: 30, stats: 15, inventory: 20 });
+    expect(Object.fromEntries(ADMIN_OPTIONS.map((a) => [a.id, a.price]))).toEqual({ products: 15, advanced: 40 });
   });
-  it("Ziina is AED 50 one-time and optional", () => {
-    expect(en.pricing.ziina.price).toBe("AED 50");
-    expect(ar.pricing.ziina.price).toBe("50 درهم");
-    expect(en.pricing.ziina.label).toBe("Optional Add-on");
+  it("subscription is AED 30 every 2 months, AED 180 a year", () => expect(SUBSCRIPTION).toEqual({ price: 30, months: 2, annual: 180 }));
+  it("first payment = setup + first subscription; domain cost stays pending", () => {
+    const r = calcTotals(["ziina", "domain"], "advanced");
+    expect(r.setup).toBe(200);
+    expect(r.firstPayment).toBe(230);
+    expect(r.domainPending).toBe(true);
   });
-  it("maintenance is AED 30 every 2 months, never per month", () => {
-    expect(en.pricing.maint.price).toBe("AED 30");
-    expect(en.pricing.maint.note).toBe("Every 2 months");
-    expect(ar.pricing.maint.note).toBe("كل شهرين");
-    expect(JSON.stringify(en)).not.toMatch(/per month|\/ ?month/i);
+});
+
+describe("payment arrangement in WhatsApp message", () => {
+  it("includes deposit choice and never claims payment", () => {
+    const m = buildOrderMessage(en, [], null, "deposit", form);
+    expect(m).toContain("Pay an optional deposit");
+    expect(m).not.toMatch(/\bpaid\b/i);
+  });
+  it("after-delivery choice in Arabic", () => {
+    expect(buildOrderMessage(ar, [], null, "after", { ...form, prefLang: "ar" })).toContain("الدفع بعد تسليم المشروع ومراجعته");
   });
 });

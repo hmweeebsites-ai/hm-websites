@@ -13,9 +13,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "HM.websites — Professional Websites for Small Businesses" },
-      { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 125." },
+      { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 100." },
       { property: "og:title", content: "HM.websites — Your Business Deserves a Professional Website" },
-      { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 125." },
+      { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 100." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
