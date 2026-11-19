@@ -8,7 +8,7 @@ export const SERVICES = [
   { id: "inventory", price: 20 },
 ] as const;
 export const ADMIN_OPTIONS = [
-  { id: "products", price: 15 },
+  { id: "products", price: 20 },
   { id: "advanced", price: 40 },
 ] as const;
 export const SUBSCRIPTION = { price: 30, months: 2, annual: 180 };

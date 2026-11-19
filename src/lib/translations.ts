@@ -33,7 +33,7 @@ export const en = {
     included: "Included", required: "Required",
     baseName: "Professional website design & development",
     svc: {
-      ziina: { name: "Ziina payment integration", desc: "Let customers pay online through Ziina. Ziina's own processing fees are separate." },
+      ziina: { name: "Ziina payment integration", desc: "Let customers pay online through Ziina. Available only to eligible UAE businesses with an approved Ziina merchant account. Ziina's own processing fees are separate." },
       domain: { name: "Domain connection & setup", desc: "We buy and connect your own domain name." },
       orders: { name: "Customer order receiving system", desc: "Receive customer orders directly from your website." },
       stats: { name: "Order statistics & reports", desc: "See your orders and sales in simple reports." },
@@ -45,6 +45,7 @@ export const en = {
       advanced: { name: "Advanced Admin Settings", desc: "Everything in Product Management, plus store settings and more control over your website content." },
     },
     adminHint: "You can choose only one option.",
+    typeTitle: "Website type", typeMenu: "Digital Menu / Product Catalog", typeMenuDesc: "Show your menu or products with photos, details and prices.", typeOrder: "Digital Menu with Online Ordering", typeOrderDesc: "Customers browse your menu and place orders online.",
     domainInfo: "The domain price depends on the name and extension you choose. We never estimate it: we will send you the actual price on WhatsApp with proof of the cost, and you approve it before we buy. The AED 20 setup fee is added now.",
     domainField: "Preferred domain name (e.g. mybakery.ae)",
     sum: "Order Summary", setupTotal: "Initial setup total", domainCost: "Actual domain cost", pending: "Pending confirmation",
@@ -110,7 +111,7 @@ export const ar: Dict = {
     included: "مشمول", required: "إلزامي",
     baseName: "تصميم وتطوير موقع إلكتروني احترافي",
     svc: {
-      ziina: { name: "ربط بوابة الدفع Ziina", desc: "خلّ عملاءك يدفعون إلكترونياً عبر Ziina. رسوم المعالجة الخاصة بـ Ziina منفصلة." },
+      ziina: { name: "ربط بوابة الدفع Ziina", desc: "خلّ عملاءك يدفعون إلكترونياً عبر Ziina. متاح فقط للأنشطة التجارية المؤهلة في الإمارات التي لديها حساب تاجر معتمد لدى Ziina. رسوم المعالجة الخاصة بـ Ziina منفصلة." },
       domain: { name: "ربط وإعداد الدومين", desc: "نشتري لك الدومين الخاص ونربطه بموقعك." },
       orders: { name: "نظام استقبال طلبات العملاء", desc: "استقبل طلبات العملاء مباشرة من موقعك." },
       stats: { name: "إحصائيات وتقارير الطلبات", desc: "تابع طلباتك ومبيعاتك بتقارير بسيطة." },
@@ -122,6 +123,7 @@ export const ar: Dict = {
       advanced: { name: "إعدادات الإدارة المتقدمة", desc: "كل مميزات إدارة المنتجات، مع إعدادات المتجر وتحكم أكبر في محتوى موقعك." },
     },
     adminHint: "تقدر تختار خيار واحد بس.",
+    typeTitle: "نوع الموقع", typeMenu: "منيو رقمي / كتالوج منتجات", typeMenuDesc: "اعرض المنيو أو المنتجات بالصور والتفاصيل والأسعار.", typeOrder: "منيو رقمي مع طلب أونلاين", typeOrderDesc: "عملاؤك يتصفحون المنيو ويطلبون أونلاين.",
     domainInfo: "سعر الدومين يعتمد على الاسم والامتداد اللي تختاره. ما نقدّر السعر: بنرسل لك السعر الفعلي عبر واتساب مع إثبات التكلفة، وتوافق عليه قبل الشراء. رسوم الإعداد 20 درهم تنضاف الحين.",
     domainField: "اسم الدومين المفضل (مثل mybakery.ae)",
     sum: "ملخص الطلب", setupTotal: "إجمالي التجهيز", domainCost: "تكلفة الدومين الفعلية", pending: "بانتظار التأكيد",

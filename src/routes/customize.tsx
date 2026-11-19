@@ -54,17 +54,14 @@ function Customize() {
   const [plan, setPlan] = useState<PaymentPlan>("after");
   const [agreed, setAgreed] = useState(false);
   const [sent, setSent] = useState(false);
-  const [phoneErr, setPhoneErr] = useState(false);
-  const [f, setF] = useState<OrderForm>({ name: "", business: "", phone: "", email: "", prefLang: lang, notes: "", domain: "" });
+  const [f, setF] = useState<OrderForm>({ siteType: "menu", business: "", prefLang: lang, notes: "", domain: "" });
   const tot = calcTotals(services, admin);
   const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const ok = /^\+?[0-9\s-]{8,15}$/.test(f.phone.trim());
-    setPhoneErr(!ok);
-    if (!ok || !e.currentTarget.reportValidity()) return;
+    if (!e.currentTarget.reportValidity()) return;
     window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, f)), "_blank", "noopener");
     setSent(true);
   };
@@ -89,6 +86,13 @@ function Customize() {
               <span className="display text-xl">{c.aed(BASE_PRICE)}</span>
             </div>
           </Step>
+          <section className="border-t border-border pt-8">
+            <h2 className="display text-4xl">{c.typeTitle}</h2>
+            <div role="radiogroup" aria-label={c.typeTitle} className="mt-6 space-y-3">
+              <Option radio active={f.siteType === "menu"} onClick={() => setF({ ...f, siteType: "menu" })} name={c.typeMenu} desc={c.typeMenuDesc} price="" />
+              <Option radio active={f.siteType === "ordering"} onClick={() => setF({ ...f, siteType: "ordering" })} name={c.typeOrder} desc={c.typeOrderDesc} price="" />
+            </div>
+          </section>
           <Step n={2} title={c.s2}>
             <div className="space-y-3">
               {SERVICES.map((s) => <Option key={s.id} active={services.includes(s.id)} onClick={() => toggle(s.id)} name={c.svc[s.id].name} desc={c.svc[s.id].desc} price={`+${c.aed(s.price)}`} />)}
@@ -109,13 +113,7 @@ function Customize() {
           </Step>
           <Step n={4} title={c.s4}>
             <div className="grid gap-6 md:grid-cols-2">
-              <input required className={input} placeholder={c.fName} aria-label={c.fName} value={f.name} onChange={set("name")} />
               <input required className={input} placeholder={c.fBusiness} aria-label={c.fBusiness} value={f.business} onChange={set("business")} />
-              <div>
-                <input required type="tel" dir="ltr" className={`${input} text-start`} placeholder={c.fPhone} aria-label={c.fPhone} value={f.phone} onChange={set("phone")} aria-invalid={phoneErr} />
-                {phoneErr && <p role="alert" className="mt-2 text-sm text-destructive">{c.errPhone}</p>}
-              </div>
-              <input type="email" dir="ltr" className={`${input} text-start`} placeholder={c.fEmail} aria-label={c.fEmail} value={f.email} onChange={set("email")} />
               <label className="md:col-span-2"><span className="eyebrow text-muted-foreground">{c.fLang}</span>
                 <select className={input} value={f.prefLang} onChange={set("prefLang")}><option value="ar">{c.langAr}</option><option value="en">{c.langEn}</option></select>
               </label>
@@ -139,6 +137,7 @@ function Customize() {
           <div className="sticky top-24 bg-ink p-8 text-ink-foreground md:p-10">
             <p className="eyebrow text-ink-muted">{c.sum}</p>
             <div className="mt-6 border-b border-ink-border pb-4 text-sm">
+              <Line k={c.typeTitle} v={f.siteType === "menu" ? c.typeMenu : c.typeOrder} />
               <Line k={c.baseName} v={c.aed(BASE_PRICE)} />
               {SERVICES.filter((s) => services.includes(s.id)).map((s) => <Line key={s.id} k={c.svc[s.id].name} v={c.aed(s.price)} />)}
               <Line k={c.adm[admin ?? "none"].name} v={c.aed(ADMIN_OPTIONS.find((a) => a.id === admin)?.price ?? 0)} />

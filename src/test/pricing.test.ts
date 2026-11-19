@@ -3,15 +3,16 @@ import { calcTotals, SERVICES, ADMIN_OPTIONS, SUBSCRIPTION, omanOfferPrice } fro
 import { buildOrderMessage } from "@/lib/order-message";
 import { en, ar } from "@/lib/translations";
 
-const form = { name: "Sara", business: "Bakery", phone: "0501234567", email: "", prefLang: "en" as const, notes: "", domain: "" };
+const form = { siteType: "menu" as const, business: "Bakery", prefLang: "en" as const, notes: "", domain: "" };
 
 describe("approved pricing", () => {
   it("base website alone is AED 100", () => expect(calcTotals([], null).setup).toBe(100));
   it("add-on prices", () => {
     expect(Object.fromEntries(SERVICES.map((s) => [s.id, s.price]))).toEqual({ ziina: 40, domain: 20, orders: 30, stats: 15, inventory: 20 });
-    expect(Object.fromEntries(ADMIN_OPTIONS.map((a) => [a.id, a.price]))).toEqual({ products: 15, advanced: 40 });
+    expect(Object.fromEntries(ADMIN_OPTIONS.map((a) => [a.id, a.price]))).toEqual({ products: 20, advanced: 40 });
   });
   it("subscription is AED 30 every 2 months, AED 180 a year", () => expect(SUBSCRIPTION).toEqual({ price: 30, months: 2, annual: 180 }));
+  it("product management is AED 20", () => expect(calcTotals([], "products").setup).toBe(120));
   it("first payment = setup + first subscription; domain cost stays pending", () => {
     const r = calcTotals(["ziina", "domain"], "advanced");
     expect(r.setup).toBe(200);

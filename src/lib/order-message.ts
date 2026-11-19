@@ -1,7 +1,8 @@
 import type { Dict } from "./translations";
-import { calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "./pricing";
+import { BASE_PRICE, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "./pricing";
 
-export type OrderForm = { name: string; business: string; phone: string; email: string; prefLang: "ar" | "en"; notes: string; domain: string };
+export type SiteType = "menu" | "ordering";
+export type OrderForm = { siteType: SiteType; business: string; prefLang: "ar" | "en"; notes: string; domain: string };
 
 /** WhatsApp order message in the visitor's selected language. Never states that payment was made. */
 export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId | null, plan: PaymentPlan, f: OrderForm) {
@@ -9,9 +10,8 @@ export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId
   const tot = calcTotals(services, admin);
   const lines = [
     `*${c.msgTitle}*`, "",
-    `${c.fName}: ${f.name}`, `${c.fBusiness}: ${f.business}`, `${c.fPhone}: ${f.phone}`,
-    f.email && `${c.fEmail}: ${f.email}`, `${c.fLang}: ${f.prefLang === "ar" ? c.langAr : c.langEn}`, "",
-    `*${c.sum}*`, `- ${c.baseName}: ${c.aed(100)}`,
+    `${c.typeTitle}: ${f.siteType === "menu" ? c.typeMenu : c.typeOrder}`, `${c.fBusiness}: ${f.business}`, `${c.fLang}: ${f.prefLang === "ar" ? c.langAr : c.langEn}`, "",
+    `*${c.sum}*`, `- ${c.baseName}: ${c.aed(BASE_PRICE)}`,
     ...services.map((s) => `- ${c.svc[s].name}`),
     `- ${c.s3}: ${c.adm[admin ?? "none"].name}`,
     tot.domainPending && `${c.domainField}: ${f.domain || "-"}`,
