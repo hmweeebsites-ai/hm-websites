@@ -7,7 +7,7 @@ export const en = {
     desc: "We help home businesses, startups and small brands build their digital presence with beautiful, affordable and professional websites.",
     cta1: "Explore Our Work", cta2: "See Pricing", scroll: "Scroll", count: "Selected Projects", from: "Websites from AED 100",
   },
-  work: { title1: "Our Selected", title2: "Work", viewAll: "View all projects", portfolio: "Portfolio", projects: "Projects", visit: "Visit Website", visitLive: "Visit Live Website", back: "Back to All Projects", next: "Next Project", homepage: "website homepage" },
+  work: { title1: "Our Selected", title2: "Work", viewAll: "View all projects", portfolio: "Portfolio", projects: "Projects", visit: "Visit Website", visitLive: "Visit Live Website", back: "Back to All Projects", next: "Next Project", homepage: "website homepage", view: "View Project", details: "Project details", filters: { all: "All Projects", store: "Online Stores", business: "Business Websites", menu: "Digital Menus", other: "Other Projects" }, filterLabel: "Filter projects" },
   small: {
     eyebrow: "Who We Serve", title1: "Made for Small Businesses", title2: "& Home Businesses.",
     desc: "Every business deserves a strong digital presence, regardless of its size. We make professional websites accessible to home businesses, small businesses and new entrepreneurs.",
@@ -84,7 +84,7 @@ export const ar: Dict = {
     desc: "نساعد المشاريع المنزلية والناشئة والبراندات الصغيرة على بناء حضورها الرقمي من خلال مواقع إلكترونية احترافية وبأسعار مناسبة.",
     cta1: "استعرض أعمالنا", cta2: "شوف الأسعار", scroll: "مرّر", count: "مشروع مختار", from: "مواقع تبدأ من 100 درهم",
   },
-  work: { title1: "أعمالنا", title2: "المختارة", viewAll: "عرض كل المشاريع", portfolio: "أعمالنا", projects: "مشروع", visit: "زيارة الموقع", visitLive: "زيارة الموقع المباشر", back: "العودة إلى كل المشاريع", next: "المشروع التالي", homepage: "الصفحة الرئيسية للموقع" },
+  work: { title1: "أعمالنا", title2: "المختارة", viewAll: "عرض كل المشاريع", portfolio: "أعمالنا", projects: "مشروع", visit: "زيارة الموقع", visitLive: "زيارة الموقع المباشر", back: "العودة إلى كل المشاريع", next: "المشروع التالي", homepage: "الصفحة الرئيسية للموقع", view: "عرض المشروع", details: "تفاصيل المشروع", filters: { all: "كل المشاريع", store: "متاجر إلكترونية", business: "مواقع أعمال", menu: "منيو رقمي", other: "مشاريع أخرى" }, filterLabel: "تصفية المشاريع" },
   small: {
     eyebrow: "لمن نصمم", title1: "مصممين خصيصاً", title2: "للمشاريع الصغيرة والمنزلية.",
     desc: "كل مشروع يستاهل حضور رقمي قوي مهما كان حجمه. نخلي المواقع الاحترافية في متناول المشاريع المنزلية والصغيرة ورواد الأعمال الجدد.",

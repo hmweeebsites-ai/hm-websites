@@ -1,47 +1,52 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { localize, type Project } from "@/lib/projects";
+import { localize, PROJECT_GROUPS, type Project, type ProjectGroup } from "@/lib/projects";
 import { useLang } from "@/lib/i18n";
 
-export function ProjectCard({ project: raw, index, tall }: { project: Project; index: number; tall?: boolean }) {
+export function ProjectCard({ project: raw }: { project: Project; index?: number }) {
   const { lang, t } = useLang();
   const project = localize(raw, lang);
   return (
-    <article className="group">
-      <Link to="/work/$slug" params={{ slug: project.slug }} className="block overflow-hidden bg-card">
-        <img src={project.image} alt={`${project.name} — ${t.work.homepage}`} loading="lazy"
-          className={`w-full object-cover object-top transition-transform duration-[1400ms] ease-[var(--ease-lux)] group-hover:scale-[1.04] ${tall ? "aspect-[4/5]" : "aspect-[16/10]"}`} />
-      </Link>
-      <div className="mt-5 flex items-start justify-between gap-6">
-        <div>
-          <p className="eyebrow text-muted-foreground">{String(index + 1).padStart(2, "0")} — {project.category}</p>
-          <h3 className="display mt-2 text-4xl">
-            <Link to="/work/$slug" params={{ slug: project.slug }}>{project.name}</Link>
-          </h3>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{project.description}</p>
-        </div>
-        <a href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name} website`}
-          className="eyebrow flex shrink-0 items-center gap-1 border-b border-foreground pb-1 transition-opacity hover:opacity-60">
-          {t.work.visit} <ArrowUpRight className="size-3.5 flip-rtl" />
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-500 ease-[var(--ease-lux)] hover:-translate-y-1 hover:shadow-xl">
+      <a href={project.url} target="_blank" rel="noopener noreferrer" aria-label={`${t.work.visit}: ${project.name}`} className="block overflow-hidden">
+        <img src={project.image} alt={`${project.name} — ${t.work.homepage}`} loading="lazy" decoding="async"
+          className="aspect-[16/10] w-full object-cover object-top transition-transform duration-[1400ms] ease-[var(--ease-lux)] group-hover:scale-[1.05]" />
+      </a>
+      <div className="flex flex-1 flex-col p-6">
+        <span className="eyebrow w-fit rounded-full bg-secondary px-3 py-1 text-muted-foreground">{t.work.filters[project.group]}</span>
+        <h3 className="display mt-4 text-3xl">
+          <Link to="/work/$slug" params={{ slug: project.slug }} className="hover:opacity-70">{project.name}</Link>
+        </h3>
+        <p className="mt-2 flex-1 text-sm text-muted-foreground">{project.description}</p>
+        <a href={project.url} target="_blank" rel="noopener noreferrer"
+          className="eyebrow mt-6 flex w-fit items-center gap-1 border-b border-foreground pb-1 transition-opacity hover:opacity-60">
+          {t.work.view} <ArrowUpRight className="size-3.5 flip-rtl" />
         </a>
       </div>
     </article>
   );
 }
 
-/** Asymmetric editorial grid: alternates wide and tall cards with offsets. */
+/** Filterable portfolio gallery: category chips + consistent 3-column grid. */
 export function ProjectGrid({ items }: { items: Project[] }) {
+  const { t } = useLang();
+  const [filter, setFilter] = useState<ProjectGroup | "all">("all");
+  const shown = filter === "all" ? items : items.filter((p) => p.group === filter);
+  const groups = (["all", ...PROJECT_GROUPS] as const).filter((g) => g === "all" || items.some((p) => p.group === g));
   return (
-    <div className="grid gap-x-10 gap-y-20 md:grid-cols-12">
-      {items.map((p, i) => {
-        const pattern = i % 4;
-        const cls = ["md:col-span-7", "md:col-span-5 md:mt-40", "md:col-span-5", "md:col-span-7 md:mt-24"][pattern];
-        return (
-          <div key={p.slug} className={cls}>
-            <ProjectCard project={p} index={i} tall={pattern === 1 || pattern === 2} />
-          </div>
-        );
-      })}
+    <div>
+      <div role="group" aria-label={t.work.filterLabel} className="mb-10 flex flex-wrap gap-2">
+        {groups.map((g) => (
+          <button key={g} type="button" onClick={() => setFilter(g)} aria-pressed={filter === g}
+            className={`eyebrow rounded-full border px-5 py-2.5 transition-colors ${filter === g ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+            {t.work.filters[g]}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        {shown.map((p) => <ProjectCard key={p.slug} project={p} />)}
+      </div>
     </div>
   );
 }
