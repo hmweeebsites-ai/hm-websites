@@ -6,6 +6,7 @@ import { Services } from "@/components/site/Services";
 import { ContactSection } from "@/components/site/ContactSection";
 import { Pricing } from "@/components/site/Pricing";
 import { SmallBusiness } from "@/components/site/SmallBusiness";
+import { OmanOffer } from "@/components/site/OmanOffer";
 import { Reveal } from "@/components/site/Reveal";
 import { useLang } from "@/lib/i18n";
 
@@ -55,6 +56,7 @@ function Index() {
         </div>
       </section>
 
+      <OmanOffer />
       <SmallBusiness />
 
       <section className="mx-auto max-w-[1440px] px-6 py-28 md:px-10">

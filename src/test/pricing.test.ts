@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcTotals, SERVICES, ADMIN_OPTIONS, SUBSCRIPTION } from "@/lib/pricing";
+import { calcTotals, SERVICES, ADMIN_OPTIONS, SUBSCRIPTION, omanOfferPrice } from "@/lib/pricing";
 import { buildOrderMessage } from "@/lib/order-message";
 import { en, ar } from "@/lib/translations";
 
@@ -29,4 +29,8 @@ describe("payment arrangement in WhatsApp message", () => {
   it("after-delivery choice in Arabic", () => {
     expect(buildOrderMessage(ar, [], null, "after", { ...form, prefLang: "ar" })).toContain("الدفع بعد تسليم المشروع ومراجعته");
   });
+});
+
+describe("Oman National Day offer", () => {
+  it("20% off the AED 100 base package = AED 80", () => expect(omanOfferPrice()).toBe(80));
 });

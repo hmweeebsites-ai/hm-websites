@@ -28,3 +28,7 @@ export function calcTotals(services: ServiceId[], admin: AdminId | null) {
     domainPending: services.includes("domain"),
   };
 }
+
+/** Oman National Day offer: 20% off the base website package only (add-ons, subscription and domain fees excluded). */
+export const OMAN_OFFER = { percent: 20 };
+export const omanOfferPrice = (base = BASE_PRICE) => Math.round(base * (100 - OMAN_OFFER.percent)) / 100;
