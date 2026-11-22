@@ -8,7 +8,11 @@ function Column({ d, lang }: { d: typeof en.terms; lang: "en" | "ar" }) {
       <h3 className="display text-3xl">{d.clientTitle}</h3>
       <ul className="mt-4 list-disc space-y-2 ps-5 text-muted-foreground">{d.client.map((l) => <li key={l}>{l}</li>)}</ul>
       <h3 className="display mt-8 text-3xl">{d.payTitle}</h3>
-      <ul className="mt-4 list-disc space-y-2 ps-5 text-muted-foreground">{d.pay.map((l, i) => <li key={l} className={i === d.pay.length - 1 ? "text-foreground" : ""}>{l}</li>)}</ul>
+      <ul className="mt-4 list-disc space-y-2 ps-5 text-muted-foreground">{d.pay.map((l) => <li key={l}>{l}</li>)}</ul>
+      <div role="note" className="mt-8 border-s-4 border-destructive bg-destructive/5 p-5">
+        <p className="eyebrow font-bold text-destructive">{d.warnTitle}</p>
+        <ul className="mt-3 space-y-3">{d.warn.map((l) => <li key={l} className="text-lg font-bold leading-snug text-destructive">{l}</li>)}</ul>
+      </div>
     </div>
   );
 }
