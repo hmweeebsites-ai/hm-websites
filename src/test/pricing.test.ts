@@ -35,3 +35,10 @@ describe("payment arrangement in WhatsApp message", () => {
 describe("Oman National Day offer", () => {
   it("20% off the AED 100 base package = AED 80", () => expect(omanOfferPrice()).toBe(80));
 });
+
+describe("legal notice on failure to accept or pay", () => {
+  it("is in the English payment & ownership warnings", () =>
+    expect(en.terms.warn.join(" ")).toContain("Legal Notice – Failure to Accept or Pay"));
+  it("is in the Arabic payment & ownership warnings", () =>
+    expect(ar.terms.warn.join(" ")).toContain("إشعار قانوني — عدم الاستلام أو الدفع"));
+});

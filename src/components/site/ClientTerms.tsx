@@ -22,10 +22,10 @@ export function ClientTerms({ className = "" }: { className?: string }) {
   const { lang } = useLang();
   const cols = lang === "ar" ? [["ar", ar], ["en", en]] as const : [["en", en], ["ar", ar]] as const;
   return (
-    <section aria-label={lang === "ar" ? ar.terms.payTitle : en.terms.payTitle} className={`border border-foreground bg-secondary/40 p-8 md:p-12 ${className}`}>
+    <section aria-label={lang === "ar" ? ar.terms.payTitle : en.terms.payTitle} className={`@container border border-foreground bg-secondary/40 p-8 md:p-12 ${className}`}>
       <Scale className="mb-6 size-7" />
-      <div className="grid gap-10 md:grid-cols-2 md:divide-x md:divide-border rtl:md:divide-x-reverse">
-        {cols.map(([l, d], i) => <div key={l} className={i ? "md:ps-10" : "md:pe-10"}><Column d={d.terms} lang={l} /></div>)}
+      <div className="grid gap-10 @4xl:grid-cols-2 @4xl:divide-x @4xl:divide-border rtl:@4xl:divide-x-reverse">
+        {cols.map(([l, d], i) => <div key={l} className={i ? "@4xl:ps-10" : "@4xl:pe-10"}><Column d={d.terms} lang={l} /></div>)}
       </div>
     </section>
   );
