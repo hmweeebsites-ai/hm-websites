@@ -6,6 +6,7 @@ import { whatsappLink } from "@/lib/contact";
 import { BASE_PRICE, SERVICES, ADMIN_OPTIONS, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "@/lib/pricing";
 import { buildOrderMessage, type OrderForm } from "@/lib/order-message";
 import { PaymentPolicy } from "@/components/site/PaymentPolicy";
+import { ClientTerms } from "@/components/site/ClientTerms";
 
 export const Route = createFileRoute("/customize")({
   head: () => ({
@@ -54,7 +55,10 @@ function Customize() {
   const [plan, setPlan] = useState<PaymentPlan>("after");
   const [agreed, setAgreed] = useState(false);
   const [sent, setSent] = useState(false);
-  const [f, setF] = useState<OrderForm>({ siteType: "menu", business: "", prefLang: lang, notes: "", domain: "" });
+  const [f, setF] = useState<OrderForm>({ siteType: "menu", business: "", prefLang: lang, notes: "", domain: "", materialsDate: "" });
+  const [checks, setChecks] = useState({ cPricing: false, cDeadline: false, cDelay: false, cPay: false });
+  const allOk = agreed && Object.values(checks).every(Boolean);
+  const today = new Date().toISOString().slice(0, 10);
   const tot = calcTotals(services, admin);
   const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -117,6 +121,10 @@ function Customize() {
               <label className="md:col-span-2"><span className="eyebrow text-muted-foreground">{c.fLang}</span>
                 <select className={input} value={f.prefLang} onChange={set("prefLang")}><option value="ar">{c.langAr}</option><option value="en">{c.langEn}</option></select>
               </label>
+              <label className="md:col-span-2"><span className="eyebrow text-muted-foreground">{t.terms.dateLabel} *</span>
+                <input type="date" required min={today} className={input} value={f.materialsDate} onChange={set("materialsDate")} />
+                <span className="mt-2 block text-sm text-muted-foreground">{t.terms.dateHint}</span>
+              </label>
               <textarea rows={3} className={`${input} md:col-span-2`} placeholder={c.fNotes} aria-label={c.fNotes} value={f.notes} onChange={set("notes")} />
             </div>
           </Step>
@@ -131,6 +139,13 @@ function Customize() {
             <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-5 accent-foreground" />
             <span className="font-medium">{c.agree}</span>
           </label>
+          <ClientTerms />
+          {(["cPricing", "cDeadline", "cDelay", "cPay"] as const).map((k) => (
+            <label key={k} className="flex cursor-pointer items-start gap-4 border border-foreground p-5">
+              <input type="checkbox" required checked={checks[k]} onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })} className="mt-1 size-5 accent-foreground" />
+              <span className="font-medium">{t.terms[k]}</span>
+            </label>
+          ))}
         </div>
 
         <aside className="lg:col-span-5">
@@ -159,7 +174,7 @@ function Customize() {
             </div>
             <p className="mt-6 text-xs text-ink-muted">{c.subInfo}</p>
             <p className="mt-3 text-xs text-ink-muted">{c.payNote}</p>
-            <button type="submit" disabled={!agreed} className="eyebrow mt-8 w-full bg-ink-foreground px-8 py-4 text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40">{c.submit}</button>
+            <button type="submit" disabled={!allOk} className="eyebrow mt-8 w-full bg-ink-foreground px-8 py-4 text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40">{c.submit}</button>
             {sent && <p role="status" className="mt-4 text-sm">{c.after}</p>}
           </div>
         </aside>

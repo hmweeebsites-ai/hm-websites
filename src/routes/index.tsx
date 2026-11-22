@@ -56,6 +56,7 @@ function Index() {
         </div>
       </section>
 
+      <Pricing />
       <OmanOffer />
       <SmallBusiness />
 
@@ -67,7 +68,6 @@ function Index() {
         <ProjectGrid items={projects} />
       </section>
 
-      <Pricing />
       <Services />
       <AboutBlock />
       <ContactSection />

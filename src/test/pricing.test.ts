@@ -3,7 +3,7 @@ import { calcTotals, SERVICES, ADMIN_OPTIONS, SUBSCRIPTION, omanOfferPrice } fro
 import { buildOrderMessage } from "@/lib/order-message";
 import { en, ar } from "@/lib/translations";
 
-const form = { siteType: "menu" as const, business: "Bakery", prefLang: "en" as const, notes: "", domain: "" };
+const form = { siteType: "menu" as const, business: "Bakery", prefLang: "en" as const, notes: "", domain: "", materialsDate: "2026-12-01" };
 
 describe("approved pricing", () => {
   it("base website alone is AED 100", () => expect(calcTotals([], null).setup).toBe(100));

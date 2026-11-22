@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Reveal } from "./Reveal";
 import { PaymentPolicy } from "./PaymentPolicy";
+import { ClientTerms } from "./ClientTerms";
 import { useLang } from "@/lib/i18n";
 import { BASE_PRICE, SERVICES, ADMIN_OPTIONS } from "@/lib/pricing";
 
@@ -46,6 +47,7 @@ export function Pricing() {
         </Reveal>
       </div>
       <Reveal className="mt-16"><PaymentPolicy /></Reveal>
+      <Reveal className="mt-6"><ClientTerms /></Reveal>
     </section>
   );
 }
