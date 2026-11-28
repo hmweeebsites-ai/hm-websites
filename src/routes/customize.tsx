@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useRef, type FormEvent, type ReactNode } from "react";
 import { Check, Info } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/contact";
+import { Button } from "@/components/ui/button";
+import { useContactSettings } from "@/lib/contact-query";
+import { canSubmitDelivery, type DeliveryMethod } from "@/lib/order-delivery";
+import { submitRequest } from "@/lib/delivery.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { BASE_PRICE, SERVICES, ADMIN_OPTIONS, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "@/lib/pricing";
 import { buildOrderMessage, type OrderForm } from "@/lib/order-message";
 import { PaymentPolicy } from "@/components/site/PaymentPolicy";
@@ -41,7 +46,7 @@ function Option({ active, onClick, name, desc, price, radio }: { active: boolean
       <span className={`mt-1 grid size-5 shrink-0 place-items-center border border-foreground transition-colors ${radio ? "rounded-full" : ""} ${active ? "bg-foreground text-background" : ""}`}>
         {active && <Check className="size-3" />}
       </span>
-      <span className="flex-1"><span className="block font-medium">{name}</span><span className="mt-1 block text-sm text-muted-foreground">{desc}</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-medium">{name}</span><span className="mt-1 block text-sm text-muted-foreground">{desc}</span></span>
       <span className="display text-xl whitespace-nowrap">{price}</span>
     </button>
   );
@@ -55,23 +60,50 @@ function Customize() {
   const [plan, setPlan] = useState<PaymentPlan>("after");
   const [agreed, setAgreed] = useState(false);
   const [sent, setSent] = useState(false);
+  const [method, setMethod] = useState<DeliveryMethod | null>(null);
+  const [replyContact, setReplyContact] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [reference, setReference] = useState("");
+  const [igSummary, setIgSummary] = useState("");
+  const [copied, setCopied] = useState(false);
+  const requestId = useRef<string | null>(null);
+  const contacts = useContactSettings();
+  const saveRequest = useServerFn(submitRequest);
+  const d = t.delivery;
   const [f, setF] = useState<OrderForm>({ siteType: "menu", business: "", prefLang: lang, notes: "", domain: "", materialsDate: "" });
   const [checks, setChecks] = useState({ cPricing: false, cDeadline: false, cDelay: false, cPay: false });
-  const allOk = agreed && Object.values(checks).every(Boolean);
+  const allOk = agreed && Object.values(checks).every(Boolean) && canSubmitDelivery(method, contacts.instagram, replyContact);
   const today = new Date().toISOString().slice(0, 10);
   const tot = calcTotals(services, admin);
   const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!e.currentTarget.reportValidity()) return;
-    window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, f)), "_blank", "noopener");
-    setSent(true);
+    if (!allOk || busy || reference || !e.currentTarget.reportValidity() || !method) return;
+    setError("");
+    const message = `${buildOrderMessage(t, services, admin, plan, f)}\n${d.selected}: ${d[method]}`;
+    if (method === "whatsapp") {
+      window.open(whatsappLink(message, contacts.whatsapp), "_blank", "noopener,noreferrer");
+      setSent(true); return;
+    }
+    if (method === "instagram") { setIgSummary(message); return; }
+    setBusy(true);
+    requestId.current ??= crypto.randomUUID();
+    try {
+      const result = await saveRequest({data:{id:requestId.current,method:"dashboard",services,admin,plan,form:f,replyContact,accepted:true}});
+      setReference(result.id);
+    } catch { setError(d.error); }
+    finally { setBusy(false); }
+  };
+  const copySummary = async () => {
+    try { await navigator.clipboard.writeText(igSummary); setCopied(true); }
+    catch { setError(d.copyError); }
   };
 
   const Line = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
-    <div className={`flex justify-between gap-4 py-2 ${strong ? "font-medium" : "text-ink-muted"}`}><span>{k}</span><span className="whitespace-nowrap">{v}</span></div>
+    <div className={`flex justify-between gap-4 py-2 ${strong ? "font-medium" : "text-ink-muted"}`}><span className="min-w-0">{k}</span><span className="max-w-[55%] text-end">{v}</span></div>
   );
 
   return (
@@ -82,11 +114,11 @@ function Customize() {
         <p className="mt-6 text-lg text-muted-foreground">{c.desc}</p>
       </header>
       <form onSubmit={submit} className="grid gap-12 lg:grid-cols-12">
-        <div className="space-y-14 lg:col-span-7">
+        <div className="min-w-0 space-y-14 lg:col-span-7">
           <Step n={1} title={c.s1}>
             <div className="flex items-start gap-4 border border-foreground bg-secondary/60 p-5">
               <span className="mt-1 grid size-5 place-items-center bg-foreground text-background"><Check className="size-3" /></span>
-              <span className="flex-1 font-medium">{c.baseName}<span className="eyebrow ms-3 text-muted-foreground">{c.required}</span></span>
+              <span className="min-w-0 flex-1 font-medium">{c.baseName}<span className="eyebrow block text-muted-foreground">{c.required}</span></span>
               <span className="display text-xl">{c.aed(BASE_PRICE)}</span>
             </div>
           </Step>
@@ -134,6 +166,23 @@ function Customize() {
               <Option radio active={plan === "deposit"} onClick={() => setPlan("deposit")} name={c.planDeposit} desc={c.planDepositDesc} price="" />
             </div>
           </Step>
+          <Step n={6} title={d.title}>
+            <fieldset disabled={busy || !!reference} className="space-y-3">
+              <legend className="sr-only">{d.title}</legend>
+              {(["whatsapp", "instagram", "dashboard"] as const).map((m) => (
+                <label key={m} className={`flex cursor-pointer items-start gap-4 rounded-md border p-5 ${method === m ? "border-foreground bg-secondary/60" : "border-border"} ${m === "instagram" && !contacts.instagram ? "opacity-50" : ""}`}>
+                  <input type="radio" name="delivery-method" required value={m} checked={method === m} disabled={m === "instagram" && !contacts.instagram} onChange={() => {setMethod(m);setSent(false);setIgSummary("");setError("");}} className="mt-1 size-5 shrink-0 accent-foreground" />
+                  <span><span className="block font-semibold">{d[m]}</span><span className="mt-1 block text-sm text-muted-foreground">{m === "whatsapp" ? d.waDesc : m === "instagram" ? contacts.instagram ? d.igDesc : d.unavailable : d.dbDesc}</span></span>
+                </label>
+              ))}
+              {method === "dashboard" && <label className="block pt-3"><span className="text-sm">{d.reply} *</span><input required aria-label={d.reply} value={replyContact} onChange={e => setReplyContact(e.target.value)} className={input} dir="ltr" /></label>}
+            </fieldset>
+            {igSummary && <div className="mt-6 space-y-4">
+              <p className="text-sm">{d.igInstructions}</p>
+              <textarea readOnly aria-label={c.sum} value={igSummary} rows={12} className="w-full resize-y rounded-md border border-border bg-background p-4 text-sm" />
+              <div className="flex flex-wrap gap-3"><Button type="button" variant="outline" onClick={copySummary}>{copied ? d.copied : d.copy}</Button><Button asChild><a href={contacts.instagram} target="_blank" rel="noreferrer">{d.openIg}</a></Button></div>
+            </div>}
+          </Step>
           <PaymentPolicy />
           <label className="flex cursor-pointer items-start gap-4 border border-foreground p-5">
             <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-5 accent-foreground" />
@@ -148,7 +197,7 @@ function Customize() {
           ))}
         </div>
 
-        <aside className="lg:col-span-5">
+        <aside className="min-w-0 lg:col-span-5">
           <div className="sticky top-24 bg-ink p-8 text-ink-foreground md:p-10">
             <p className="eyebrow text-ink-muted">{c.sum}</p>
             <div className="mt-6 border-b border-ink-border pb-4 text-sm">
@@ -174,8 +223,11 @@ function Customize() {
             </div>
             <p className="mt-6 text-xs text-ink-muted">{c.subInfo}</p>
             <p className="mt-3 text-xs text-ink-muted">{c.payNote}</p>
-            <button type="submit" disabled={!allOk} className="eyebrow mt-8 w-full bg-ink-foreground px-8 py-4 text-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40">{c.submit}</button>
+            <Button type="submit" disabled={!allOk || busy || !!reference} className="eyebrow mt-8 h-auto w-full whitespace-normal bg-ink-foreground px-8 py-4 text-ink hover:bg-ink-foreground/80">{busy ? d.sending : reference ? d.saved : c.submit}</Button>
+            {method && <p className="mt-4 text-sm text-ink-muted">{d.selected}: {d[method]}</p>}
             {sent && <p role="status" className="mt-4 text-sm">{c.after}</p>}
+            {reference && <p role="status" className="mt-4 break-all text-sm">{d.success} {reference}</p>}
+            {error && <p role="alert" className="mt-4 text-sm">{error}</p>}
           </div>
         </aside>
       </form>

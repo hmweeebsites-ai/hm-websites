@@ -5,5 +5,5 @@ export const contact = {
   email: "hm.weeebsites@gmail.com",
   instagram: "", // TODO: add Instagram URL
 };
-export const whatsappLink = (text?: string) =>
-  `https://wa.me/${contact.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+export const whatsappLink = (text?: string, number = contact.whatsapp) =>
+  `https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

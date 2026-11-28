@@ -16,6 +16,8 @@ export const Route = createFileRoute("/work/$slug")({
           { name: "description", content: loaderData.overview },
           { property: "og:title", content: `${loaderData.name} — HM.websites` },
           { property: "og:description", content: loaderData.overview },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary_large_image" },
         ]
       : [{ title: "Project not found — HM.websites" }, { name: "robots", content: "noindex" }],
   }),

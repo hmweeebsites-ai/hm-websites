@@ -30,8 +30,12 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Portfolio projects live only in `src/lib/projects.ts`, contact details only in `src/lib/contact.ts` — every page reads from these so edits happen in one place.
+- Portfolio projects live only in `src/lib/projects.ts`, contact defaults live in `src/lib/contact.ts` and editable public links in `contact_settings`; pages use `contactsQuery` — one shared read path keeps admin link changes consistent.
 - Project images are real screenshots of the live sites in `src/assets/work/`; never replace with fabricated mockups.
 
 - Site copy lives in `src/lib/translations.ts` (en/ar, same shape); `src/lib/i18n.tsx` provides language + RTL. Why: one place for bilingual text.
 - All prices live in `src/lib/pricing.ts` (`calcTotals`); WhatsApp order text is built in `src/lib/order-message.ts`. Why: one place for price changes.
+
+- Public customization intake validates bounded request data and recalculates totals server-side; a database trigger enforces the same pricing and builds service line items to prevent forged totals.
+- Admin data functions use authenticated clients and protected role-table checks; never grant roles from public signup or editable metadata.
+- Request submission IDs are reused for uncertain retries to avoid duplicated requests; successful submissions remain locked.
