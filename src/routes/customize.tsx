@@ -1,13 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useRef, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, Info } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/contact";
 import { Button } from "@/components/ui/button";
-import { useContactSettings } from "@/lib/contact-query";
-import { canSubmitDelivery, type DeliveryMethod } from "@/lib/order-delivery";
-import { submitRequest } from "@/lib/delivery.functions";
-import { useServerFn } from "@tanstack/react-start";
+import { isReceptionValid, receptionMethods, type OrderReception } from "@/lib/order-delivery";
 import { BASE_PRICE, SERVICES, ADMIN_OPTIONS, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "@/lib/pricing";
 import { buildOrderMessage, type OrderForm } from "@/lib/order-message";
 import { PaymentPolicy } from "@/components/site/PaymentPolicy";
@@ -60,46 +57,23 @@ function Customize() {
   const [plan, setPlan] = useState<PaymentPlan>("after");
   const [agreed, setAgreed] = useState(false);
   const [sent, setSent] = useState(false);
-  const [method, setMethod] = useState<DeliveryMethod | null>(null);
-  const [replyContact, setReplyContact] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [reception, setReception] = useState<OrderReception>({method:null,whatsapp:"",instagram:"",adminEmail:""});
   const [error, setError] = useState("");
-  const [reference, setReference] = useState("");
-  const [igSummary, setIgSummary] = useState("");
-  const [copied, setCopied] = useState(false);
-  const requestId = useRef<string | null>(null);
-  const contacts = useContactSettings();
-  const saveRequest = useServerFn(submitRequest);
-  const d = t.delivery;
+  const d = t.reception;
   const [f, setF] = useState<OrderForm>({ siteType: "menu", business: "", prefLang: lang, notes: "", domain: "", materialsDate: "" });
   const [checks, setChecks] = useState({ cPricing: false, cDeadline: false, cDelay: false, cPay: false });
-  const allOk = agreed && Object.values(checks).every(Boolean) && canSubmitDelivery(method, contacts.instagram, replyContact);
+  const allOk = agreed && Object.values(checks).every(Boolean) && isReceptionValid(reception);
   const today = new Date().toISOString().slice(0, 10);
   const tot = calcTotals(services, admin);
   const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!allOk || busy || reference || !e.currentTarget.reportValidity() || !method) return;
+    if (!allOk || !e.currentTarget.reportValidity()) { setError(d.invalid); return; }
     setError("");
-    const message = `${buildOrderMessage(t, services, admin, plan, f)}\n${d.selected}: ${d[method]}`;
-    if (method === "whatsapp") {
-      window.open(whatsappLink(message, contacts.whatsapp), "_blank", "noopener,noreferrer");
-      setSent(true); return;
-    }
-    if (method === "instagram") { setIgSummary(message); return; }
-    setBusy(true);
-    requestId.current ??= crypto.randomUUID();
-    try {
-      const result = await saveRequest({data:{id:requestId.current,method:"dashboard",services,admin,plan,form:f,replyContact,accepted:true}});
-      setReference(result.id);
-    } catch { setError(d.error); }
-    finally { setBusy(false); }
-  };
-  const copySummary = async () => {
-    try { await navigator.clipboard.writeText(igSummary); setCopied(true); }
-    catch { setError(d.copyError); }
+    window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, {...f,reception})), "_blank", "noopener,noreferrer");
+    setSent(true);
   };
 
   const Line = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
@@ -167,21 +141,20 @@ function Customize() {
             </div>
           </Step>
           <Step n={6} title={d.title}>
-            <fieldset disabled={busy || !!reference} className="space-y-3">
+            <fieldset className="space-y-3">
               <legend className="sr-only">{d.title}</legend>
-              {(["whatsapp", "instagram", "dashboard"] as const).map((m) => (
-                <label key={m} className={`flex cursor-pointer items-start gap-4 rounded-md border p-5 ${method === m ? "border-foreground bg-secondary/60" : "border-border"} ${m === "instagram" && !contacts.instagram ? "opacity-50" : ""}`}>
-                  <input type="radio" name="delivery-method" required value={m} checked={method === m} disabled={m === "instagram" && !contacts.instagram} onChange={() => {setMethod(m);setSent(false);setIgSummary("");setError("");}} className="mt-1 size-5 shrink-0 accent-foreground" />
-                  <span><span className="block font-semibold">{d[m]}</span><span className="mt-1 block text-sm text-muted-foreground">{m === "whatsapp" ? d.waDesc : m === "instagram" ? contacts.instagram ? d.igDesc : d.unavailable : d.dbDesc}</span></span>
+              {receptionMethods.map((m) => (
+                <label key={m} className={`flex cursor-pointer items-start gap-4 rounded-md border p-5 ${reception.method === m ? "border-foreground bg-secondary/60" : "border-border"}`}>
+                  <input type="radio" name="order-reception" required value={m} checked={reception.method === m} onChange={() => {setReception({...reception,method:m});setSent(false);setError("");}} className="mt-1 size-5 shrink-0 accent-foreground" />
+                  <span className="min-w-0"><span className="block font-semibold">{d[m]}</span><span className="mt-1 block text-sm text-muted-foreground">{m === "whatsapp" ? d.waDesc : m === "instagram" ? d.igDesc : d.dbDesc}</span><span className="mt-3 block text-sm font-medium">{m === "whatsapp" ? d.waRequirement : m === "instagram" ? d.igRequirement : d.dbRequirement}</span></span>
                 </label>
               ))}
-              {method === "dashboard" && <label className="block pt-3"><span className="text-sm">{d.reply} *</span><input required aria-label={d.reply} value={replyContact} onChange={e => setReplyContact(e.target.value)} className={input} dir="ltr" /></label>}
+              {reception.method && <label className="block pt-3"><span className="text-sm">{reception.method === "whatsapp" ? d.phone : reception.method === "instagram" ? d.instagramUrl : d.adminEmail} *</span>
+                <input key={reception.method} required type={reception.method === "whatsapp" ? "tel" : reception.method === "instagram" ? "url" : "email"} aria-label={reception.method === "whatsapp" ? d.phone : reception.method === "instagram" ? d.instagramUrl : d.adminEmail} value={reception.method === "whatsapp" ? reception.whatsapp : reception.method === "instagram" ? reception.instagram : reception.adminEmail} maxLength={254} onChange={e => {const key = reception.method === "dashboard" ? "adminEmail" : reception.method === "instagram" ? "instagram" : "whatsapp";setReception({...reception,[key]:e.target.value});setSent(false);}} className={input} dir="ltr" />
+              </label>}
+              {reception.method === "dashboard" && <p className="text-sm text-muted-foreground">{d.adminNote}</p>}
             </fieldset>
-            {igSummary && <div className="mt-6 space-y-4">
-              <p className="text-sm">{d.igInstructions}</p>
-              <textarea readOnly aria-label={c.sum} value={igSummary} rows={12} className="w-full resize-y rounded-md border border-border bg-background p-4 text-sm" />
-              <div className="flex flex-wrap gap-3"><Button type="button" variant="outline" onClick={copySummary}>{copied ? d.copied : d.copy}</Button><Button asChild><a href={contacts.instagram} target="_blank" rel="noreferrer">{d.openIg}</a></Button></div>
-            </div>}
+            <p className="mt-5 text-sm text-muted-foreground">{d.projectNote}</p>
           </Step>
           <PaymentPolicy />
           <label className="flex cursor-pointer items-start gap-4 border border-foreground p-5">
@@ -223,10 +196,9 @@ function Customize() {
             </div>
             <p className="mt-6 text-xs text-ink-muted">{c.subInfo}</p>
             <p className="mt-3 text-xs text-ink-muted">{c.payNote}</p>
-            <Button type="submit" disabled={!allOk || busy || !!reference} className="eyebrow mt-8 h-auto w-full whitespace-normal bg-ink-foreground px-8 py-4 text-ink hover:bg-ink-foreground/80">{busy ? d.sending : reference ? d.saved : c.submit}</Button>
-            {method && <p className="mt-4 text-sm text-ink-muted">{d.selected}: {d[method]}</p>}
+            <Button type="submit" disabled={!allOk} className="eyebrow mt-8 h-auto w-full whitespace-normal bg-ink-foreground px-8 py-4 text-ink hover:bg-ink-foreground/80">{c.submit}</Button>
+            {reception.method && <p className="mt-4 text-sm text-ink-muted">{d.selected}: {d[reception.method]}</p>}
             {sent && <p role="status" className="mt-4 text-sm">{c.after}</p>}
-            {reference && <p role="status" className="mt-4 break-all text-sm">{d.success} {reference}</p>}
             {error && <p role="alert" className="mt-4 text-sm">{error}</p>}
           </div>
         </aside>

@@ -1,8 +1,9 @@
+import type { OrderReception } from "./order-delivery";
 import type { Dict } from "./translations";
 import { BASE_PRICE, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "./pricing";
 
 export type SiteType = "menu" | "ordering";
-export type OrderForm = { siteType: SiteType; business: string; prefLang: "ar" | "en"; notes: string; domain: string; materialsDate: string };
+export type OrderForm = { siteType: SiteType; business: string; prefLang: "ar" | "en"; notes: string; domain: string; materialsDate: string; reception?: OrderReception };
 
 /** WhatsApp order message in the visitor's selected language. Never states that payment was made. */
 export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId | null, plan: PaymentPlan, f: OrderForm) {
@@ -11,6 +12,12 @@ export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId
   const lines = [
     `*${c.msgTitle}*`, "",
     `${c.typeTitle}: ${f.siteType === "menu" ? c.typeMenu : c.typeOrder}`, `${c.fBusiness}: ${f.business}`, `${c.fLang}: ${f.prefLang === "ar" ? c.langAr : c.langEn}`, `${t.terms.msgDate}: ${f.materialsDate}`, "",
+    ...(f.reception?.method ? [
+      `*${t.reception.selected}*: ${t.reception[f.reception.method]}`,
+      f.reception.method === "whatsapp" ? `${t.reception.phone}: ${f.reception.whatsapp.trim()}` : f.reception.method === "instagram" ? `${t.reception.instagramUrl}: ${f.reception.instagram.trim()}` : `${t.reception.adminEmail}: ${f.reception.adminEmail.trim()}`,
+      f.reception.method === "dashboard" ? t.reception.dbDesc : f.reception.method === "instagram" ? t.reception.igDesc : t.reception.waDesc,
+      "",
+    ] : []),
     `*${c.sum}*`, `- ${c.baseName}: ${c.aed(BASE_PRICE)}`,
     ...services.map((s) => `- ${c.svc[s].name}`),
     `- ${c.s3}: ${c.adm[admin ?? "none"].name}`,

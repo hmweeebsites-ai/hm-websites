@@ -15,6 +15,13 @@
       "when": 1795849580209,
       "tag": "0001_restrict_role_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795849750148,
+      "tag": "0002_retire_mistaken_hm_admin_intake",
+      "breakpoints": true
     }
   ]
 }

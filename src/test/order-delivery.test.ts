@@ -1,26 +1,44 @@
 import { describe, it, expect } from 'vitest';
-import { canSubmitDelivery, requestSchema, contactSettingsSchema } from '@/lib/order-delivery';
+import { isReceptionValid, type OrderReception } from '@/lib/order-delivery';
+import { buildOrderMessage } from '@/lib/order-message';
 import { whatsappLink } from '@/lib/contact';
-describe('order delivery rules', () => {
- it('requires a delivery method',()=>expect(canSubmitDelivery(null,'','')).toBe(false));
- it('opens the confirmed WhatsApp number with encoded order details',()=>{
-  const u=new URL(whatsappLink('طلب Bakery — AED 130','971554448845'));
-  expect(u.origin+u.pathname).toBe('https://wa.me/971554448845');
-  expect(u.searchParams.get('text')).toBe('طلب Bakery — AED 130');
+import { calcTotals } from '@/lib/pricing';
+import { ar, en } from '@/lib/translations';
+const empty: OrderReception={method:null,whatsapp:'',instagram:'',adminEmail:''};
+const form={siteType:'menu' as const,business:'Client Bakery',prefLang:'en' as const,notes:'',domain:'',materialsDate:'2026-12-20'};
+describe('client website order reception',()=>{
+ it('requires exactly one reception choice',()=>expect(isReceptionValid(empty)).toBe(false));
+ it('requires client WhatsApp number with country code',()=>{
+  expect(isReceptionValid({...empty,method:'whatsapp'})).toBe(false);
+  expect(isReceptionValid({...empty,method:'whatsapp',whatsapp:'+971501234567'})).toBe(true);
  });
- it('does not allow an unconfigured Instagram account',()=>expect(canSubmitDelivery('instagram','','')).toBe(false));
- it('allows configured Instagram',()=>expect(canSubmitDelivery('instagram','https://www.instagram.com/hm.websites/','')).toBe(true));
- it('requires a valid reply contact for dashboard orders',()=>{
-  expect(canSubmitDelivery('dashboard','','')).toBe(false);
-  expect(canSubmitDelivery('dashboard','','+971554448845')).toBe(true);
+ it('requires a business Instagram URL, not an unrelated destination',()=>{
+  expect(isReceptionValid({...empty,method:'instagram'})).toBe(false);
+  expect(isReceptionValid({...empty,method:'instagram',instagram:'https://evil.test/business'})).toBe(false);
+  expect(isReceptionValid({...empty,method:'instagram',instagram:'https://www.instagram.com/client.bakery/'})).toBe(true);
  });
- it('rejects destinations outside official Instagram or malformed phone numbers',()=>{
-  expect(contactSettingsSchema.safeParse({whatsapp:'971554448845',instagram:'https://evil.test/hm'}).success).toBe(false);
-  expect(contactSettingsSchema.safeParse({whatsapp:'abc',instagram:''}).success).toBe(false);
+ it('requires owner email for later admin account setup',()=>{
+  expect(isReceptionValid({...empty,method:'dashboard'})).toBe(false);
+  expect(isReceptionValid({...empty,method:'dashboard',adminEmail:'owner@example.com'})).toBe(true);
  });
- it('rejects requests without accepted terms and duplicate services',()=>{
-  const v={id:'00000000-0000-4000-8000-000000000001',method:'dashboard',services:['ziina','ziina'],admin:null,plan:'after',form:{siteType:'menu',business:'Bakery',prefLang:'en',notes:'',domain:'',materialsDate:'2099-12-01'},replyContact:'+971554448845',accepted:true};
-  expect(requestSchema.safeParse(v).success).toBe(false);
-  expect(requestSchema.safeParse({...v,services:[],accepted:false}).success).toBe(false);
+ for(const [method,config] of [['whatsapp',{whatsapp:'+971501234567'}],['instagram',{instagram:'https://www.instagram.com/client.bakery/'}],['dashboard',{adminEmail:'owner@example.com'}]] as const){
+  it(`includes ${method} requirements in project message but always sends to HM WhatsApp`,()=>{
+   const reception={...empty,method,...config};
+   for(const t of [en,ar]){
+    const message=buildOrderMessage(t,[],null,'after',{...form,reception});
+    const url=new URL(whatsappLink(message));
+    expect(url.hostname+url.pathname).toBe('wa.me/971554448845');
+    expect(url.searchParams.get('text')).toContain(Object.values(config)[0]);
+    expect(message).toContain(t.reception[method]);
+   }
+  });
+ }
+ it('does not introduce fees or alter existing live prices',()=>{
+  expect(calcTotals([],null)).toEqual({setup:100,firstPayment:130,annual:180,domainPending:false});
+  expect(calcTotals(['orders'],'products').firstPayment).toBe(180);
+ });
+ it('does not send unselected channel details',()=>{
+  const message=buildOrderMessage(en,[],null,'after',{...form,reception:{...empty,method:'whatsapp',whatsapp:'+971501234567',instagram:'https://www.instagram.com/private.other/',adminEmail:'hidden@example.com'}});
+  expect(message).not.toContain('hidden@example.com');expect(message).not.toContain('private.other');
  });
 });

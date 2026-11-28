@@ -1,5 +1,5 @@
-# Order delivery
-- [ ] Mandatory WhatsApp / Instagram / dashboard delivery selection on current customization form.
-- [ ] Secure persisted requests, admin statuses and contact-link settings.
-- [ ] Verify delivery and permission flows, bilingual layouts and existing tests.
-- [ ] Confirm WhatsApp-only vs WhatsApp plus dashboard after user chose WhatsApp instead of supplying Instagram. Current form scope confirmed. Admin identity/profile details still pending only if dashboard is retained.
+# Client website order reception
+- [x] Replace mistaken request-delivery step with client website order-reception selection and requirements.
+- [x] Include client selection and configuration in project summary and WhatsApp request to HM.websites.
+- [x] Remove newly added HM admin/auth screens and disable unused intake infrastructure without deleting data.
+- [x] Verify required choices, all three methods, unchanged pricing and Arabic/English phone layouts.
