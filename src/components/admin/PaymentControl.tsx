@@ -1,12 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, CreditCard, Lock, X } from "lucide-react";
+import { Check, CreditCard, Lock, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { changePaymentSwitch, getPaymentSettings, testZiinaConnection } from "@/lib/agency-admin.functions";
 import { liveRequirements } from "@/lib/payment-rules";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+
+type Copy = ReturnType<typeof useLang>["t"]["admin"];
+/** Turns a failed request into the specific reason shown to the administrator. */
+function failureText(c: Copy, e: unknown) {
+  const m = e instanceof Error ? e.message : "";
+  if (/unauthorized/i.test(m)) return c.errSession;
+  if (/administrator access|view-only/i.test(m)) return c.errAccess;
+  if (e instanceof TypeError || /failed to fetch|network|load failed/i.test(m)) return c.errNetwork;
+  return c.errServer;
+}
 
 /** Ziina connection card. Shows status only; tokens and secrets never reach the browser. */
 export function PaymentControl({ editable }: { editable: boolean }) {
@@ -20,20 +30,28 @@ export function PaymentControl({ editable }: { editable: boolean }) {
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["agency-admin"] }); void qc.invalidateQueries({ queryKey: ["payment-availability"] }); };
   const flip = useMutation({
     mutationFn: (v: { name: "enabled" | "live"; on: boolean }) => change({ data: v }),
-    onSuccess: (r) => { if ("error" in r) toast.error(c.liveRefused); else toast.success(c.saved); refresh(); },
-    onError: () => toast.error(c.error),
+    onSuccess: (r) => { if ("error" in r) toast.error(r.error === "storage" ? c.errStorage : c.liveRefused); else toast.success(c.saved); refresh(); },
+    onError: (e) => toast.error(failureText(c, e)),
   });
   const connection = useMutation({
     mutationFn: () => test(),
-    onSuccess: (r) => { if (r.ok) toast.success(c.connectionOk); else toast.error(c.connectionFailed); refresh(); },
-    onError: () => toast.error(c.error),
+    onSuccess: (r) => {
+      if (r.ok) toast.success(c.connectionOk);
+      else toast.error(`${{ ok: c.connectionFailed, token_missing: c.connNoToken, rejected: c.connRejected, ziina_error: c.connZiinaError, timeout: c.connTimeout, unreachable: c.connUnreachable, storage: c.errStorage }[r.reason]}${r.status ? ` (${c.codeLabel} ${r.status})` : ""}`, { duration: 12000 });
+      refresh();
+    },
+    onError: (e) => toast.error(failureText(c, e)),
   });
-  const s = q.data;
+  const s = q.data && "settings" in q.data ? q.data.settings : undefined;
+  const loadError = q.isError ? failureText(c, q.error) : q.data && "error" in q.data ? (q.data.error === "access" ? c.errAccess : c.errStorage) : c.errServer;
   const row = "flex items-start justify-between gap-4";
   return <section aria-label={c.paymentSettings} className="h-fit rounded-2xl border border-border/70 bg-package-surface p-6 md:p-8">
     <CreditCard className="size-6 text-primary" />
     <h2 className="display mt-5 text-3xl">{c.paymentSettings}</h2>
-    {q.isPending ? <p role="status" className="mt-5 text-sm">{c.loading}</p> : !s ? <p role="alert" className="mt-5 text-sm">{c.error}</p> : <>
+    {q.isPending ? <p role="status" className="mt-5 text-sm">{c.loading}</p> : !s ? <div role="alert" className="mt-5 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+      <p className="font-semibold text-destructive">{loadError}</p>
+      <Button type="button" variant="outline" size="sm" className="mt-4 rounded-full" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={q.isFetching ? "animate-spin" : ""} />{q.isFetching ? c.loading : c.retry}</Button>
+    </div> : <>
       <dl className="mt-6 space-y-3 text-sm">
         <div className={row}><dt className="text-muted-foreground">{c.statusLabel}</dt><dd data-testid="ziina-status" className="text-end font-semibold">{!s.checks.token ? c.tokenMissing : s.connection === "ok" ? c.connected : s.connection === "failed" ? c.notConnected : c.untested}</dd></div>
         <div className={row}><dt className="text-muted-foreground">{c.modeLabel}</dt><dd data-testid="ziina-mode" className="text-end font-semibold text-primary">{!s.enabled ? c.ziinaOff : s.live ? c.modeLive : c.test}</dd></div>
@@ -57,8 +75,9 @@ export function PaymentControl({ editable }: { editable: boolean }) {
         </li>)}</ul>
       </div>
 
-      <Button type="button" variant="outline" className="mt-7 w-full rounded-full" disabled={!editable || !s.checks.token || connection.isPending} onClick={() => connection.mutate()}>{connection.isPending ? c.testing : c.testConnection}</Button>
-      <p className="mt-5 text-xs text-muted-foreground">{c.lastSaved}: <time dir="ltr">{s.lastSaved ? new Date(s.lastSaved).toLocaleString(lang) : c.never}</time></p>
+      <Button type="button" variant="outline" className="mt-7 w-full rounded-full" disabled={!editable || !s.checks.token || connection.isPending} aria-busy={connection.isPending} onClick={() => connection.mutate()}>{connection.isPending && <RefreshCw className="animate-spin" />}{connection.isPending ? c.testing : c.testConnection}</Button>
+      <p className="mt-5 text-xs text-muted-foreground">{c.lastChecked}: <time dir="ltr">{s.connectionCheckedAt ? new Date(s.connectionCheckedAt).toLocaleString(lang) : c.never}</time></p>
+      <p className="mt-2 text-xs text-muted-foreground">{c.lastSaved}: <time dir="ltr">{s.lastSaved ? new Date(s.lastSaved).toLocaleString(lang) : c.never}</time></p>
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.paymentWarning}</p>
     </>}
   </section>;

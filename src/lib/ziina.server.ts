@@ -48,17 +48,22 @@ export async function getIntent(id: string): Promise<ZiinaIntent> {
   return intentSchema.parse(await call(`/payment_intent/${encodeURIComponent(id)}`, { method: "GET" }));
 }
 
-/** Asks Ziina whether it accepts the saved access token. Creates nothing and charges nothing. */
-export async function checkConnection(intentId: string | null) {
+export type ConnectionResult = { ok: boolean; reason: "ok" | "token_missing" | "rejected" | "ziina_error" | "timeout" | "unreachable"; status: number | null };
+
+/** Asks Ziina whether it accepts the saved access token. Creates nothing and charges nothing. Logs status codes only, never the token. */
+export async function checkConnection(intentId: string | null): Promise<ConnectionResult> {
   const { token } = ziinaConfig();
-  if (!token) return false;
+  if (!token) return { ok: false, reason: "token_missing", status: null };
   try {
-    const res = await fetch(`${API}/payment_intent/${encodeURIComponent(intentId ?? "00000000-0000-4000-8000-000000000000")}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(`${API}/payment_intent/${encodeURIComponent(intentId ?? "00000000-0000-4000-8000-000000000000")}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(12000) });
     // Ziina answers 401 for a rejected token; an unknown payment id with a valid token is a 4xx that is not 401/403.
-    return res.ok || (res.status !== 401 && res.status !== 403 && res.status < 500);
+    if (res.status === 401 || res.status === 403) { console.error(`[ziina] connection check: token rejected (${res.status})`); return { ok: false, reason: "rejected", status: res.status }; }
+    if (res.status >= 500) { console.error(`[ziina] connection check: Ziina error (${res.status})`); return { ok: false, reason: "ziina_error", status: res.status }; }
+    return { ok: true, reason: "ok", status: res.status };
   } catch (e) {
-    console.error("[ziina] connection check failed", e);
-    return false;
+    const timeout = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    console.error(`[ziina] connection check failed: ${timeout ? "timeout" : e instanceof Error ? e.name : "unknown"}`);
+    return { ok: false, reason: timeout ? "timeout" : "unreachable", status: null };
   }
 }
 

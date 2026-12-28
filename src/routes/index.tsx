@@ -6,6 +6,7 @@ import { projects as defaultProjects } from "@/lib/projects";
 import { ProjectGrid } from "@/components/site/ProjectCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
 import { Services } from "@/components/site/Services";
+import { InteractiveMenu } from "@/components/site/InteractiveMenu";
 import { ContactSection } from "@/components/site/ContactSection";
 import { Pricing } from "@/components/site/Pricing";
 import { SmallBusiness } from "@/components/site/SmallBusiness";
@@ -73,6 +74,7 @@ function Index() {
       </section>
 
       <Services />
+      <InteractiveMenu />
       <AboutBlock />
       <ContactSection />
     </>

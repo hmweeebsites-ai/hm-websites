@@ -15,7 +15,11 @@ export const uploadAdminMedia=createServerFn({method:"POST"}).middleware([requir
 });
 
 /** Ziina connection status for the dashboard. Never returns a token or secret. */
-export const getPaymentSettings=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{const {adminLevel}=await import("./agency-admin.server");const level=await adminLevel(context.supabase);const {paymentSettings}=await import("./payments.server");return paymentSettings(new URL(getRequest().url).hostname,level==="admin");});
+export const getPaymentSettings=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ const host=new URL(getRequest().url).hostname;let level;
+ try{const {adminLevel}=await import("./agency-admin.server");level=await adminLevel(context.supabase);}catch{return {error:"access" as const};}
+ try{const {paymentSettings}=await import("./payments.server");return {settings:await paymentSettings(host,level==="admin")};}catch(e){console.error("[payments] dashboard settings unavailable",e instanceof Error?e.message:"unknown");return {error:"storage" as const};}
+});
 /** Full administrators only. The live switch is refused on the server until every requirement is met. */
 export const changePaymentSwitch=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>z.object({name:z.enum(["enabled","live"]),on:z.boolean()}).parse(v)).handler(async({data,context})=>{const {adminLevel}=await import("./agency-admin.server");if(await adminLevel(context.supabase)!=="admin")throw new Error("Full administrator access required");const {setPaymentSwitch}=await import("./payments.server");return setPaymentSwitch(context.userId,data.name,data.on);});
 export const testZiinaConnection=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{const {adminLevel}=await import("./agency-admin.server");if(await adminLevel(context.supabase)==="viewer")throw new Error("View-only access");const {testConnection}=await import("./payments.server");return testConnection();});

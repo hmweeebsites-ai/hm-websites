@@ -9,7 +9,7 @@ export type AgencyPackage = { id: PackageId; setup_aed: number; monthly_aed: num
 export type SiteSettings = { name: string; phoneDisplay: string; whatsapp: string; email: string; instagram: string; logo: string; favicon: string; defaultLanguage: "ar"|"en"; currency: "AED"; seo: Record<string,{title:string;description:string}> };
 export const siteSettingsSchema = z.object({name:z.string().trim().min(1).max(80),phoneDisplay:z.string().max(40),whatsapp:z.string().regex(/^[1-9]\d{7,14}$/),email:z.string().email(),instagram:z.union([z.literal(""),z.string().url().refine(v=>new URL(v).protocol==="https:")]),logo:z.string().max(200).refine(v=>!v||v.startsWith("/api/public/media/")||v.startsWith("https://")),favicon:z.string().max(200).refine(v=>!v||v.startsWith("/api/public/media/")||v.startsWith("https://")),defaultLanguage:z.enum(["ar","en"]),currency:z.literal("AED"),seo:z.record(z.object({title:z.string().max(120),description:z.string().max(300)}))});
 export type CopyOverrides = Record<string,string|string[]>;
-export type AgencyConfig = { packages: AgencyPackage[]; copy: { en: CopyOverrides; ar: CopyOverrides }; settings: Partial<SiteSettings>; portfolio: Record<string,Record<string,string|boolean>> };
+export type AgencyConfig = { packages: AgencyPackage[]; copy: { en: CopyOverrides; ar: CopyOverrides }; settings: Partial<SiteSettings>; portfolio: Record<string,Record<string,string|boolean|number>> };
 export function flatCopy(obj: unknown, prefix=""): CopyOverrides {
  const out: CopyOverrides={};
  if (!obj || typeof obj!=="object") return out;
@@ -34,6 +34,8 @@ export const adminCommandSchema=z.discriminatedUnion("action",[
  z.object({action:z.literal("package"),value:packageEditSchema}),
  z.object({action:z.literal("copy"),lang:z.enum(["ar","en"]),value:copyOverridesSchema}),
  z.object({action:z.literal("settings"),value:siteSettingsSchema}),
+ z.object({action:z.literal("portfolioOrder"),slugs:z.array(z.string().regex(/^[a-z0-9-]{1,80}$/)).min(1).max(100)}),
+ z.object({action:z.literal("portfolioRemove"),slug:z.string().regex(/^[a-z0-9-]{1,80}$/),builtIn:z.boolean()}),
  z.object({action:z.literal("portfolio"),slug:z.string().regex(/^[a-z0-9-]{1,80}$/),value:z.object({name:z.string().min(1).max(100),url:z.string().url().refine(v=>new URL(v).protocol==="https:"),group:z.enum(["store","business","menu","other"]),category:z.string().max(100),description:z.string().max(1000),overview:z.string().max(2000),category_ar:z.string().max(100),description_ar:z.string().max(1000),overview_ar:z.string().max(2000),image:z.string().max(300).refine(v=>v.startsWith("/")&&!v.startsWith("//")||v.startsWith("https://")),enabled:z.boolean()})}),
  z.object({action:z.literal("subscription"),id:z.string().uuid(),renewal:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),expires:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),notes:z.string().max(2000)}),
  z.object({action:z.literal("verify"),id:z.string().uuid()}),

@@ -5,7 +5,7 @@ import { ar, en } from "./translations";
 import { calcTotals } from "./pricing";
 import { buildOrderMessage, confirmedPackageMessage } from "./order-message";
 import { canSubmitPaidOrder, missingForLive, nextPaymentStatus, orderAmountFils, orderReference, paymentMode, type LiveChecks, type OrderInput, type PaymentSettings, type PaymentStatus, type PaymentView } from "./payment-rules";
-import { checkConnection, createIntent, getIntent, registerWebhook, ziinaConfig } from "./ziina.server";
+import { checkConnection, createIntent, getIntent, registerWebhook, ziinaConfig, type ConnectionResult } from "./ziina.server";
 
 type Order = Database["public"]["Tables"]["payment_orders"]["Row"];
 
@@ -17,12 +17,12 @@ type Config = Record<string, { value: string; updated_at: string }>;
 /** Payment switches live in a server-only table: no browser role can read or write it. */
 async function readConfig(): Promise<Config> {
   const { data, error } = await supabaseAdmin.from("payment_config").select("key,value,updated_at");
-  if (error) throw new Error("Payment settings unavailable");
+  if (error) { console.error("[payments] could not read payment settings", error.code, error.message); throw new Error("Payment settings unavailable"); }
   return Object.fromEntries((data ?? []).map((r) => [r.key, { value: r.value, updated_at: r.updated_at }]));
 }
 const setConfig = async (key: string, value: string) => {
   const { error } = await supabaseAdmin.from("payment_config").upsert({ key, value, updated_at: new Date().toISOString() });
-  if (error) throw new Error("Payment settings could not be saved");
+  if (error) { console.error("[payments] could not save payment setting", key, error.code, error.message); throw new Error("Payment settings could not be saved"); }
 };
 const switches = (cfg: Config) => ({ enabled: cfg["ziina_enabled"]?.value !== "false", live: cfg["ziina_live"]?.value === "true" });
 
@@ -43,7 +43,7 @@ export async function paymentSettings(hostname: string, canChange: boolean): Pro
   const c = ziinaConfig();
   const cfg = await readConfig();
   const paid = await supabaseAdmin.from("payment_orders").select("id", { count: "exact", head: true }).eq("test_mode", true).eq("payment_status", "paid");
-  if (paid.error) throw new Error("Payment settings unavailable");
+  if (paid.error) { console.error("[payments] could not count confirmed test payments", paid.error.code, paid.error.message); throw new Error("Payment settings unavailable"); }
   const connection = cfg["ziina_connection"]?.value === "ok" ? "ok" : cfg["ziina_connection"]?.value === "failed" ? "failed" : "untested";
   const checks: LiveChecks = {
     token: !!c.token, webhookSecret: !!c.webhookSecret, connection: connection === "ok", webhookRegistered: !!cfg["ziina_webhook_url"],
@@ -58,22 +58,30 @@ export async function paymentSettings(hostname: string, canChange: boolean): Pro
 }
 
 /** Saves a dashboard switch. Going live is refused until every requirement is met; nothing here marks a payment paid. */
-export async function setPaymentSwitch(userId: string, name: "enabled" | "live", on: boolean): Promise<{ ok: true } | { error: "not_ready" }> {
-  if (name === "live" && on && (await paymentSettings("", false)).missing.length) return { error: "not_ready" };
-  await setConfig(name === "live" ? "ziina_live" : "ziina_enabled", String(on));
+export async function setPaymentSwitch(userId: string, name: "enabled" | "live", on: boolean): Promise<{ ok: true } | { error: "not_ready" | "storage" }> {
+  try {
+    if (name === "live" && on && (await paymentSettings("", false)).missing.length) return { error: "not_ready" };
+    await setConfig(name === "live" ? "ziina_live" : "ziina_enabled", String(on));
+  } catch {
+    return { error: "storage" };
+  }
   const log = await supabaseAdmin.from("agency_activity").insert({ actor_id: userId, action: on ? "ON" : "OFF", entity: name === "live" ? "ziina_live_payments" : "ziina_checkout", entity_id: "ziina" });
   if (log.error) console.error("[payments] could not log switch change", log.error);
   return { ok: true };
 }
 
 /** Checks the saved token with Ziina and records the result for the go-live checklist. */
-export async function testConnection() {
+export async function testConnection(): Promise<ConnectionResult | { ok: false; reason: "storage"; status: null }> {
   const { data } = await supabaseAdmin.from("payment_orders").select("ziina_payment_intent_id").not("ziina_payment_intent_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const ok = await checkConnection(data?.ziina_payment_intent_id ?? null);
-  await setConfig("ziina_connection", ok ? "ok" : "failed");
-  // A broken connection can never keep charging real money.
-  if (!ok) await setConfig("ziina_live", "false");
-  return { ok };
+  const result = await checkConnection(data?.ziina_payment_intent_id ?? null);
+  try {
+    await setConfig("ziina_connection", result.ok ? "ok" : "failed");
+    // A broken connection can never keep charging real money.
+    if (!result.ok) await setConfig("ziina_live", "false");
+  } catch {
+    return { ok: false, reason: "storage", status: null };
+  }
+  return result;
 }
 
 /** Called only after a notification's signature has been verified. */

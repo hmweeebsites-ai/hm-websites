@@ -20,3 +20,12 @@
 - [x] Ziina card: on/off switch, status, test/live mode, locked live switch, connection test, last-saved date.
 - [x] Package preview from unsaved edits, last-saved dates, success/error notifications, links between settings, content and packages.
 - [ ] Waiting on owner: complete a no-money Ziina test payment so the last two go-live checks turn green.
+
+# Ziina section error (Dec 28)
+- [ ] Find why the dashboard Ziina card showed the generic error; show the specific cause in Arabic/English, add retry.
+
+# Interactive Digital Menu + portfolio update (Dec 28 brief)
+- [ ] Add "Interactive Digital Menu / المنيو التفاعلي" service using the existing QR Menu (AED 70) and QR Menu + Online Ordering (AED 150 + AED 20 monthly) packages; no new prices.
+- [ ] Add nine projects with real screenshots (pending image if a site is unreachable) and live-site buttons.
+- [ ] Dashboard: add, edit, remove, reorder portfolio projects and update images, names, descriptions, links.
+- [ ] Test new sections in Arabic and English; leave payments and Ziina settings untouched.

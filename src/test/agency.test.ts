@@ -25,3 +25,25 @@ describe("subscription tracking",()=>{
 describe("CSV security",()=>{
  it("preserves Arabic and escapes spreadsheet formulas and quotes",()=>{const csv=rowsCsv([{name:"عميل",note:'=SUM(1,2)',quoted:'"hello"'}]);expect(csv).toContain("عميل");expect(csv).toContain("'=SUM(1,2)");expect(csv).toContain('""hello""');});
 });
+
+describe("portfolio order and removal", () => {
+  const base = { packages: [], copy: { en: {}, ar: {} }, settings: {} };
+  it("shows projects in the saved order, then the rest in their default order", async () => {
+    const { configuredProjects, projects } = await import("@/lib/projects");
+    const shown = configuredProjects({ ...base, portfolio: { "dessert-uae": { order: 0 }, hergo: { order: 1 } } }).map((p) => p.slug);
+    expect(shown.slice(0, 3)).toEqual(["dessert-uae", "hergo", projects[0]!.slug]);
+    expect(shown).toHaveLength(projects.length);
+  });
+  it("hides a removed project and keeps every other one", async () => {
+    const { configuredProjects, projects } = await import("@/lib/projects");
+    const shown = configuredProjects({ ...base, portfolio: { hergo: { order: 2, enabled: false } } }).map((p) => p.slug);
+    expect(shown).not.toContain("hergo");
+    expect(shown).toHaveLength(projects.length - 1);
+  });
+  it("lists the nine added projects with their live links", async () => {
+    const { projects } = await import("@/lib/projects");
+    const urls = Object.fromEntries(projects.map((p) => [p.name, p.url]));
+    expect(urls).toMatchObject({ "Acai Bowl Atelier": "https://acai-bowl-atelier.lovable.app", "Hama Bowl & Bloom": "https://hama-bowl-and-bloom.lovable.app", Hergo: "https://hergo.online", CaseBlock: "https://caseblock.lovable.app", "JA Chocolicious": "https://jachocolicious.com", ALDR3: "https://aldr3.ae", "Strawberry Boutique": "https://strawberry-boutique.lovable.app", "Sawsan Accessories": "https://sawsan-accessories.lovable.app", "Dessert UAE": "https://dessert-uae.lovable.app" });
+    expect(projects).toHaveLength(22);
+  });
+});

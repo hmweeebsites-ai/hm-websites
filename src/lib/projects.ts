@@ -12,6 +12,15 @@ import dot from "@/assets/work/dot-perfume.jpg";
 import misto from "@/assets/work/misto.jpg";
 import mivara from "@/assets/work/mivara.jpg";
 import enduro from "@/assets/work/enduro.jpg";
+import acai from "@/assets/work/acai-bowl-atelier.jpg";
+import hama from "@/assets/work/hama-bowl-and-bloom.jpg";
+import hergo from "@/assets/work/hergo.jpg";
+import caseblock from "@/assets/work/caseblock.jpg";
+import jaChoco from "@/assets/work/ja-chocolicious.jpg";
+import aldr3 from "@/assets/work/aldr3.jpg";
+import strawberry from "@/assets/work/strawberry-boutique.jpg";
+import sawsan from "@/assets/work/sawsan-accessories.jpg";
+import dessertUae from "@/assets/work/dessert-uae.jpg";
 
 export type ProjectGroup = "store" | "business" | "menu" | "other";
 export const PROJECT_GROUPS: ProjectGroup[] = ["store", "business", "menu", "other"];
@@ -69,6 +78,33 @@ export const projects: Project[] = [
   { slug: "enduro", group: "store", name: "ENDURO.AE", url: "https://enduroaee.com", category: "Sports & E-commerce", image: enduro,
     description: "A bold, rider-focused sports eyewear store.",
     overview: "High-contrast typography, rider photography and a streamlined shop bring performance eyewear and order tracking together for UAE riders." },
+  { slug: "acai-bowl-atelier", group: "menu", name: "Acai Bowl Atelier", url: "https://acai-bowl-atelier.lovable.app", category: "Demo · Acai Ordering", image: acai,
+    description: "A build-your-own acai bowl ordering demo.",
+    overview: "A demo ordering experience by HM.websites: build your own acai bowl with fresh fruit, granola and sauces." },
+  { slug: "hama-bowl-and-bloom", group: "menu", name: "Hama Bowl & Bloom", url: "https://hama-bowl-and-bloom.lovable.app", category: "Demo · Specialty Café", image: hama,
+    description: "A luxury café experience demo.",
+    overview: "A demo café experience by HM.websites: specialty coffee, golden pastries and acai bowls you design yourself." },
+  { slug: "hergo", group: "store", name: "Hergo", url: "https://hergo.online", category: "Multi-brand Store", image: hergo,
+    description: "A multi-brand online store for independent brands.",
+    overview: "Hand-painted bags, mugs, phone cases and more from independent brands, with one cart and one checkout." },
+  { slug: "caseblock", group: "store", name: "CaseBlock", url: "https://caseblock.lovable.app", category: "Phone Cases", image: caseblock,
+    description: "Build-your-own brick phone cases in the UAE.",
+    overview: "Customisable brick-style phone cases: pick a design and order on WhatsApp, with delivery to all Emirates." },
+  { slug: "ja-chocolicious", group: "store", name: "JA Chocolicious", url: "https://jachocolicious.com", category: "Chocolate & Gifts", image: jaChoco,
+    description: "Handmade chocolate boxes from an Emirati home.",
+    overview: "Handmade chocolate boxes and trays made in the UAE, with a collection to browse and order online." },
+  { slug: "aldr3", group: "store", name: "ALDR3", url: "https://aldr3.ae", category: "Personalised Design", image: aldr3,
+    description: "Thoughtful design, made personal.",
+    overview: "Thoughtfully designed pieces with a personal touch, and a first look at the upcoming collection." },
+  { slug: "strawberry-boutique", group: "store", name: "Strawberry Boutique", url: "https://strawberry-boutique.lovable.app", category: "Accessories", image: strawberry,
+    description: "A women's accessories store in Libya.",
+    overview: "Rings, sets, earrings, necklaces and bracelets, with delivery to all Libyan cities and cash on delivery." },
+  { slug: "sawsan-accessories", group: "store", name: "Sawsan Accessories", url: "https://sawsan-accessories.lovable.app", category: "Accessories", image: sawsan,
+    description: "An accessories store in Tripoli, Libya.",
+    overview: "Sawsan Accessories in Tripoli: a touch of elegance, with delivery across Libya." },
+  { slug: "dessert-uae", group: "store", name: "Dessert UAE", url: "https://dessert-uae.lovable.app", category: "Desserts", image: dessertUae,
+    description: "Order desserts online from Ras Al Khaimah.",
+    overview: "Cheesecakes, truffles, cupcakes, tiramisu and savoury platters from Dessert UAE in Ras Al Khaimah." },
 ];
 
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
@@ -88,6 +124,15 @@ export const projectsAr: Record<string, { category: string; description: string;
   misto: { category: "مقهى ومطعم", description: "منيو مقهى مرح ومليء بالطاقة.", overview: "أخضر زيتوني ولمسات مشرقة وخطوط واثقة تمنح مقهى قهوة مختصة منيو ممتع لا يُنسى." },
   mivara: { category: "فن وتجارة إلكترونية", description: "متجر بطابع معرض لقطع فنية يدوية.", overview: "إطارات مقوسة ومساحات بيضاء هادئة وخط عربي أنيق تحوّل متجر فن يدوي إلى معرض." },
   enduro: { category: "رياضة وتجارة إلكترونية", description: "متجر جريء لنظارات رياضية مصممة للفرسان.", overview: "خطوط عالية التباين وصور للفرسان وتجربة تسوق سلسة تجمع النظارات الرياضية وتتبع الطلبات لفرسان الإمارات." },
+  "acai-bowl-atelier": { category: "عرض تجريبي · طلب أساي", description: "عرض تجريبي لطلب وعاء أساي حسب اختيارك.", overview: "تجربة طلب تجريبية من HM.websites: كوّن وعاء الأساي بالفواكه الطازجة والجرانولا والصوصات." },
+  "hama-bowl-and-bloom": { category: "عرض تجريبي · مقهى مختص", description: "عرض تجريبي لتجربة مقهى فاخرة.", overview: "تجربة مقهى تجريبية من HM.websites: قهوة مختصة ومعجنات ذهبية وأوعية أساي تصممها بنفسك." },
+  "hergo": { category: "متجر متعدد العلامات", description: "متجر إلكتروني يجمع علامات مستقلة في مكان واحد.", overview: "حقائب مرسومة يدوياً وأكواب وأغطية هواتف وغيرها من علامات مستقلة، بسلة واحدة ودفع واحد." },
+  "caseblock": { category: "أغطية هواتف", description: "أغطية هواتف بنمط المكعبات تركّبها بنفسك في الإمارات.", overview: "أغطية هواتف بنمط المكعبات قابلة للتخصيص: اختر التصميم واطلب عبر واتساب، مع توصيل لكل الإمارات." },
+  "ja-chocolicious": { category: "شوكولاتة وهدايا", description: "علب شوكولاتة مصنوعة يدوياً من بيت إماراتي.", overview: "علب وصواني شوكولاتة مصنوعة يدوياً في الإمارات، مع تشكيلة للتصفح والطلب أونلاين." },
+  "aldr3": { category: "تصميم شخصي", description: "تصميم مدروس بلمسة شخصية.", overview: "قطع مصممة بعناية بلمستك الشخصية، مع نظرة أولى على التشكيلة القادمة." },
+  "strawberry-boutique": { category: "إكسسوارات", description: "متجر إكسسوارات نسائية في ليبيا.", overview: "خواتم وأطقم وحلقان وسلاسل وأساور، مع توصيل لجميع المدن الليبية والدفع عند الاستلام." },
+  "sawsan-accessories": { category: "إكسسوارات", description: "متجر إكسسوارات في طرابلس، ليبيا.", overview: "إكسسوارات سوسن في طرابلس: لمسة من الأناقة، مع التوصيل لجميع أنحاء ليبيا." },
+  "dessert-uae": { category: "حلويات", description: "اطلب الحلويات أونلاين من رأس الخيمة.", overview: "تشيز كيك وترافلز وكب كيك وتراميسو وبوكسات الموالح من ديزرت الإمارات في رأس الخيمة." },
 };
 
 /** Project with category/description/overview in the requested language. */
@@ -101,5 +146,7 @@ export function configuredProjects(config:AgencyConfig,lang:"ar"|"en"="en"):Proj
   const str=(key:string,fallback="")=>typeof v[key]==="string"?v[key]:fallback;
   bySlug.set(slug,{slug,name:str("name",old?.name),url:str("url",old?.url),group:(str("group",old?.group??"other")) as Project["group"],image:str("image",old?.image),category:str("category",old?.category),description:str("description",old?.description),overview:str("overview",old?.overview)});
  }
- return [...bySlug.values()].map(p=>{const v=config.portfolio[p.slug];const ar=projectsAr[p.slug];return lang==="ar"?{...p,category:typeof v?.["category_ar"]==="string"?v["category_ar"]:ar?.category??p.category,description:typeof v?.["description_ar"]==="string"?v["description_ar"]:ar?.description??p.description,overview:typeof v?.["overview_ar"]==="string"?v["overview_ar"]:ar?.overview??p.overview}:p;});
+ // Saved positions come first in their saved order; projects without one keep their default place after them.
+ const position=(slug:string,i:number)=>{const o=config.portfolio[slug]?.["order"];return typeof o==="number"?o:1000+i;};
+ return [...bySlug.values()].map((p,i)=>({p,at:position(p.slug,i)})).sort((a,b)=>a.at-b.at).map(({p})=>{const v=config.portfolio[p.slug];const ar=projectsAr[p.slug];return lang==="ar"?{...p,category:typeof v?.["category_ar"]==="string"?v["category_ar"]:ar?.category??p.category,description:typeof v?.["description_ar"]==="string"?v["description_ar"]:ar?.description??p.description,overview:typeof v?.["overview_ar"]==="string"?v["overview_ar"]:ar?.overview??p.overview}:p;});
 }

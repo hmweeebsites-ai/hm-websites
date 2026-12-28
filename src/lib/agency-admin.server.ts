@@ -34,7 +34,17 @@ export async function adminCommand(client:Client,userId:string,command:AdminComm
   case "order": {const r=await client.from("payment_orders").update({project_status:command.status,internal_notes:command.notes}).eq("id",command.id).select("id").single();assertResult(r);break;}
   case "package": {const r=await client.from("agency_packages").update({...command.value,updated_at:new Date().toISOString()}).eq("id",command.value.id).select("id").single();assertResult(r);break;}
   case "copy":case "settings":{const key=command.action==="copy"?`copy.${command.lang}`:"settings";const r=await client.from("site_content").upsert({key,value:command.value as NonNullable<Json>,updated_at:new Date().toISOString()});assertResult(r);break;}
-  case "portfolio":{const existing=await client.from("site_content").select("value").eq("key","portfolio").maybeSingle();assertResult(existing);const value={...(existing.data?.value as Record<string,Json>??{}),[command.slug]:command.value};if(Object.keys(value).length>100)throw new Error("Portfolio limit reached");const r=await client.from("site_content").upsert({key:"portfolio",value,updated_at:new Date().toISOString()});assertResult(r);break;}
+  case "portfolio":{const existing=await client.from("site_content").select("value").eq("key","portfolio").maybeSingle();assertResult(existing);const all=(existing.data?.value as Record<string,Json>??{});const before=all[command.slug];const order=before&&typeof before==="object"&&!Array.isArray(before)&&typeof before["order"]==="number"?{order:before["order"]}:{};const value={...all,[command.slug]:{...command.value,...order}};if(Object.keys(value).length>100)throw new Error("Portfolio limit reached");const r=await client.from("site_content").upsert({key:"portfolio",value,updated_at:new Date().toISOString()});assertResult(r);break;}
+  case "portfolioOrder":case "portfolioRemove":{
+   const existing=await client.from("site_content").select("value").eq("key","portfolio").maybeSingle();assertResult(existing);
+   const value:Record<string,Json>={...(existing.data?.value as Record<string,Json>??{})};
+   const entry=(slug:string):Record<string,Json>=>{const v=value[slug];return v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,Json>:{};};
+   if(command.action==="portfolioOrder")command.slugs.forEach((slug,i)=>{value[slug]={...entry(slug),order:i};});
+   // Built-in projects are hidden so they can be restored; projects added in the dashboard are deleted.
+   else if(command.builtIn)value[command.slug]={...entry(command.slug),enabled:false};
+   else delete value[command.slug];
+   if(Object.keys(value).length>100)throw new Error("Portfolio limit reached");
+   const r=await client.from("site_content").upsert({key:"portfolio",value,updated_at:new Date().toISOString()});assertResult(r);break;}
   case "subscription":{const r=await client.from("agency_subscriptions").update({renewal_due_on:command.renewal,expires_on:command.expires,notes:command.notes}).eq("order_id",command.id).select("order_id").single();assertResult(r);break;}
   case "verify":{const r=await client.from("payment_orders").select("ziina_payment_intent_id").eq("id",command.id).single();assertResult(r);if(!r.data?.ziina_payment_intent_id)throw new Error("No Ziina transaction to verify");const {syncByIntentId}=await import("./payments.server");await syncByIntentId(r.data.ziina_payment_intent_id);break;}
   case "access":{

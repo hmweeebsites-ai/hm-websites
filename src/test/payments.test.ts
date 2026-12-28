@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import { createHmac } from "crypto";
 import { canSubmitPaidOrder, liveRequirements, mapZiinaStatus, missingForLive, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
 import { verifySignature } from "@/lib/ziina.server";
@@ -88,5 +88,36 @@ describe("dashboard payment switches", () => {
   it("live payments need credentials, webhook verification and a confirmed test payment", () => {
     expect(missingForLive(ready)).toEqual([]);
     for (const k of liveRequirements) expect(missingForLive({ ...ready, [k]: false })).toEqual([k]);
+  });
+});
+
+describe("Ziina connection check", () => {
+  const answer = async (status: number | Error) => {
+    vi.stubEnv("ZIINA_API_TOKEN", "test-token");
+    vi.stubGlobal("fetch", vi.fn(async () => { if (status instanceof Error) throw status; return new Response("{}", { status }); }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { checkConnection } = await import("@/lib/ziina.server");
+    return checkConnection(null);
+  };
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  it("reports a token Ziina rejects as not connected, with the code", async () => {
+    expect(await answer(401)).toEqual({ ok: false, reason: "rejected", status: 401 });
+    expect(await answer(403)).toEqual({ ok: false, reason: "rejected", status: 403 });
+  });
+  it("accepts an authenticated answer, even for an unknown payment id", async () => {
+    expect((await answer(200)).ok).toBe(true);
+    expect((await answer(400)).ok).toBe(true);
+  });
+  it("names Ziina outages, timeouts and network failures separately", async () => {
+    expect((await answer(503)).reason).toBe("ziina_error");
+    expect((await answer(Object.assign(new Error("t"), { name: "TimeoutError" }))).reason).toBe("timeout");
+    expect((await answer(new TypeError("fetch failed"))).reason).toBe("unreachable");
+  });
+  it("never calls Ziina without a saved token", async () => {
+    vi.stubEnv("ZIINA_API_TOKEN", "");
+    const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
+    const { checkConnection } = await import("@/lib/ziina.server");
+    expect(await checkConnection(null)).toEqual({ ok: false, reason: "token_missing", status: null });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

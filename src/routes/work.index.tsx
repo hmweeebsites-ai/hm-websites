@@ -10,9 +10,9 @@ export const Route = createFileRoute("/work/")({
   head: ({loaderData}) => ({
     meta: [
       { title: "Our Work — HM.websites" },
-      { name: "description", content: "Thirteen websites designed by HM.websites for fragrance, beauty, café, restaurant, art, sports and e-commerce brands." },
+      { name: "description", content: "Websites designed by HM.websites for fragrance, beauty, café, restaurant, art, sports and e-commerce brands." },
       { property: "og:title", content: "Our Work — HM.websites" },
-      { property: "og:description", content: "Thirteen websites designed by HM.websites." },
+      { property: "og:description", content: "Websites designed by HM.websites." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...agencySeoMeta("/work",loaderData),
