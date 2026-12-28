@@ -6,7 +6,6 @@ import { Services } from "@/components/site/Services";
 import { ContactSection } from "@/components/site/ContactSection";
 import { Pricing } from "@/components/site/Pricing";
 import { SmallBusiness } from "@/components/site/SmallBusiness";
-import { OmanOffer } from "@/components/site/OmanOffer";
 import { Reveal } from "@/components/site/Reveal";
 import { useLang } from "@/lib/i18n";
 
@@ -14,9 +13,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "HM.websites — Professional Websites for Small Businesses" },
-      { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 100." },
+      { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 130." },
       { property: "og:title", content: "HM.websites — Your Business Deserves a Professional Website" },
-      { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 100." },
+      { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 130." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -57,7 +56,6 @@ function Index() {
       </section>
 
       <Pricing />
-      <OmanOffer />
       <SmallBusiness />
 
       <section className="mx-auto max-w-[1440px] px-6 py-28 md:px-10">

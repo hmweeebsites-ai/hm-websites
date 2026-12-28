@@ -32,3 +32,18 @@ export function calcTotals(services: ServiceId[], admin: AdminId | null) {
 /** Oman National Day offer: 20% off the base website package only (add-ons, subscription and domain fees excluded). */
 export const OMAN_OFFER = { percent: 20 };
 export const omanOfferPrice = (base = BASE_PRICE) => Math.round(base * (100 - OMAN_OFFER.percent)) / 100;
+
+/** Current approved packages. Legacy calculations above only support existing orders. */
+export const PACKAGES = [
+  { id: "showcase", service: "website", setup: 130, monthly: 0 },
+  { id: "business", service: "website", setup: 210, monthly: 0 },
+  { id: "premium", service: "website", setup: 310, monthly: 0 },
+  { id: "qr-menu", service: "menu", setup: 70, monthly: 0 },
+  { id: "qr-ordering", service: "menu", setup: 150, monthly: 20 },
+] as const;
+export type PackageId = (typeof PACKAGES)[number]["id"];
+export const packageById = (id: string) => PACKAGES.find(p => p.id === id);
+export function packageTotals(id: PackageId) {
+  const p = packageById(id)!;
+  return { setup: p.setup, monthly: p.monthly, firstPayment: p.setup + p.monthly };
+}

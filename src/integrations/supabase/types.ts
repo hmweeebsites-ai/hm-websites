@@ -59,12 +59,19 @@ export type Database = {
           business_name: string
           created_at: string
           currency: string
+          customer_name: string | null
+          customer_phone: string | null
           id: string
           lang: string
           last_error: string | null
+          material_paths: string[]
+          materials_date: string | null
+          monthly_aed: number
           order_message: string
+          package_id: string | null
           paid_at: string | null
           payment_status: string
+          project_details: string | null
           reference: string
           services: string[]
           setup_total_aed: number
@@ -82,12 +89,19 @@ export type Database = {
           business_name: string
           created_at?: string
           currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
           id?: string
           lang?: string
           last_error?: string | null
+          material_paths?: string[]
+          materials_date?: string | null
+          monthly_aed?: number
           order_message: string
+          package_id?: string | null
           paid_at?: string | null
           payment_status?: string
+          project_details?: string | null
           reference: string
           services?: string[]
           setup_total_aed: number
@@ -104,12 +118,19 @@ export type Database = {
           business_name?: string
           created_at?: string
           currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
           id?: string
           lang?: string
           last_error?: string | null
+          material_paths?: string[]
+          materials_date?: string | null
+          monthly_aed?: number
           order_message?: string
+          package_id?: string | null
           paid_at?: string | null
           payment_status?: string
+          project_details?: string | null
           reference?: string
           services?: string[]
           setup_total_aed?: number

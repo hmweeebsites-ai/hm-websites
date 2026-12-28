@@ -1,3 +1,6 @@
+import type { PackageOrder } from "./package-order";
+import { packageTotals } from "./pricing";
+import { orderReference } from "./payment-rules";
 import type { OrderReception } from "./order-delivery";
 import type { Dict } from "./translations";
 import { BASE_PRICE, calcTotals, type AdminId, type PaymentPlan, type ServiceId } from "./pricing";
@@ -31,4 +34,14 @@ export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId
     f.notes && `\n${c.fNotes}: ${f.notes}`,
   ];
   return lines.filter((l) => l !== false && l !== "" ? true : l === "").filter((l): l is string => typeof l === "string").join("\n");
+}
+
+export function buildPackageMessage(t: Dict, o: PackageOrder, links: string[], paymentLink?: string) {
+  const c = t.packages; const total = packageTotals(o.packageId);
+  return [`*${c.msgTitle}*`, `${c.reference}: ${orderReference(o.id)}`, `${c.summary}: ${c.packageNames[o.packageId]}`,
+    `${c.name}: ${o.name}`, `${c.phone}: ${o.phone}`, `${c.project}: ${o.details}`, `${c.materials}: ${o.materialsDate}`,
+    `${c.setup}: AED ${total.setup}`, ...(total.monthly ? [`${c.monthly}: AED ${total.monthly}`] : []),
+    `${c.total}: AED ${total.firstPayment}`, c.noPaid,
+    ...[t.customize.agree, t.terms.cPricing, t.terms.cDeadline, t.terms.cDelay, t.terms.cPay].map(s => `✓ ${s}`),
+    ...(links.length ? [c.attachment, ...links] : []), ...(paymentLink ? [`${c.payLink}: ${paymentLink}`] : [])].join("\n");
 }

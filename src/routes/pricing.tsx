@@ -5,10 +5,10 @@ import { SmallBusiness } from "@/components/site/SmallBusiness";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Websites from AED 100 | HM.websites" },
-      { name: "description", content: "Base website AED 100, add only the services you need. Subscription AED 30 every 2 months. Pay after delivery and review." },
+      { title: "Website & Digital Menu Packages | HM.websites" },
+      { name: "description", content: "Showcase AED 130, Business AED 210, Premium AED 310. QR Menu AED 70 one-time; online ordering AED 150 setup plus AED 20 monthly. No paid extras." },
       { property: "og:title", content: "Pricing — HM.websites" },
-      { property: "og:description", content: "Professional websites for small and home businesses from AED 100." },
+      { property: "og:description", content: "Compare five clear website and digital menu packages. No paid extras." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

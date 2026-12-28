@@ -1,6 +1,7 @@
-# Ziina online payment (pay after delivery)
-- [x] Secure payment records, Ziina checkout, server-side verification and signed notifications.
-- [x] Each request gets a personal payment link the owner sends back after delivery (changed from "pay at request" per owner's answer).
-- [x] Owner's Ziina access token securely saved; AED 130 test checkout created and verified pending in test mode.
-- [ ] Waiting on owner: complete the no-money checkout with a Ziina test card; verify confirmed status, notifications and duplicate handling before enabling live payments.
-- Not building (owner's answer): new packages AED 130/210/310, QR menus, acai builder, admin area.
+# Package redesign
+- [x] Replace visible old pricing/add-ons with the five approved bilingual packages and exact comparisons.
+- [x] Simplify customization: service/package, customer details, private file uploads, policies, summary and WhatsApp submission.
+- [x] Calculate package payment amounts on the server and preserve existing payment links; keep live Ziina off.
+- [x] Verify selection, totals, uploads, WhatsApp handoff and Arabic/English mobile layouts.
+- [ ] Waiting on owner: confirm payment timing; currently retaining after-delivery payment.
+- [ ] Waiting on owner: finish the prior no-money Ziina test before live activation.

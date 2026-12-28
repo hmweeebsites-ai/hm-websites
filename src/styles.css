@@ -30,6 +30,7 @@
  */
 
 @theme inline {
+  --color-package-surface: var(--package-surface);
   --color-oman-red: var(--oman-red);
   --color-oman-green: var(--oman-green);
   --radius-sm: calc(var(--radius) - 4px);
@@ -81,6 +82,7 @@
 }
 
 :root {
+  --package-surface: oklch(1 0 0);
   --radius: 0rem;
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
   --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
