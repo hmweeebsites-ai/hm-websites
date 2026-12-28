@@ -4,7 +4,7 @@ import { packageTotals } from "./pricing";
 import { MAX_FILE_BYTES, type PackageOrder } from "./package-order";
 import { ar, en } from "./translations";
 import { orderReference } from "./payment-rules";
-import { availability } from "./payments.server";
+import { availability, beginPayment } from "./payments.server";
 
 function fileMatches(type: string, bytes: Uint8Array) {
   if (type === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
@@ -15,6 +15,8 @@ function fileMatches(type: string, bytes: Uint8Array) {
 }
 /** Public intake: validates limited files, keeps them private and only returns this submitted order's handoff. */
 export async function preparePackageOrder(o: PackageOrder, origin: string) {
+  const mode = availability(new URL(origin).hostname);
+  if (!mode.enabled) return { error: "unavailable" } as const;
   const bucket = supabaseAdmin.storage.from("project-materials"); const paths: string[] = []; const links: string[] = [];
   try {
     const decoded = o.files.map(f => ({ ...f, bytes: Buffer.from(f.base64, "base64") }));
@@ -28,7 +30,7 @@ export async function preparePackageOrder(o: PackageOrder, origin: string) {
       if (!signed.data?.signedUrl) throw new Error("File link failed");
       links.push(`${f.name}: ${signed.data.signedUrl}`);
     }
-    const mode = availability(new URL(origin).hostname); const totals = packageTotals(o.packageId);
+    const totals = packageTotals(o.packageId);
     const text = buildPackageMessage(o.lang === "ar" ? ar : en, o, links, mode.enabled ? `${origin}/payment/${o.id}` : undefined);
     const saved = await supabaseAdmin.from("payment_orders").insert({
       id: o.id, reference: orderReference(o.id), package_id: o.packageId,
@@ -38,7 +40,8 @@ export async function preparePackageOrder(o: PackageOrder, origin: string) {
       setup_total_aed: totals.setup, amount_fils: totals.firstPayment * 100, test_mode: mode.test,
     });
     if (saved.error) throw new Error("Order save failed");
-    return { text, id: o.id } as const;
+    const payment = await beginPayment(o.id, origin, new URL(origin).hostname);
+    return { id: o.id, redirectUrl: "redirectUrl" in payment ? payment.redirectUrl : null } as const;
   } catch {
     if (paths.length) await bucket.remove(paths);
     return { error: "failed" } as const;

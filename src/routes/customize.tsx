@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,7 +11,6 @@ import { ClientTerms } from "@/components/site/ClientTerms";
 import { submitPackageOrder } from "@/lib/package-order.functions";
 import { getPaymentAvailability } from "@/lib/payments.functions";
 import { FILE_TYPES, validProjectFiles, packageOrderSchema, type PackageOrder } from "@/lib/package-order";
-import { whatsappLink } from "@/lib/contact";
 
 export const Route = createFileRoute("/customize")({
   validateSearch: (s: Record<string, unknown>): { package?: string } => typeof s["package"] === "string" ? { package: s["package"] } : {},
@@ -19,7 +18,7 @@ export const Route = createFileRoute("/customize")({
     { title: "Choose Your Website or Digital Menu Package | HM.websites" },
     { name: "description", content: "Choose Showcase AED 130, Business AED 210, Premium AED 310, QR Menu AED 70, or online ordering AED 150 plus AED 20 monthly. No paid extras." },
     { property: "og:title", content: "Simple packages. Clear prices. | HM.websites" },
-    { property: "og:description", content: "Compare packages and send your project request to HM.websites. Secure Ziina payment after delivery." },
+    { property: "og:description", content: "Compare packages and send your project request to HM.websites. Secure Ziina payment at checkout before order submission." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }), component: Customize,
 });
@@ -43,17 +42,16 @@ function Customize() {
   const totals = chosen ? packageTotals(chosen.id) : null;
   const select = (id: PackageId) => { setHandoff(""); void navigate({ to: "/customize", search: { package: id }, replace: true, resetScroll: false }); };
   async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); if (!chosen || !allAccepted || !e.currentTarget.reportValidity()) return;
+    e.preventDefault(); if (!online.data?.enabled || !chosen || !allAccepted || !e.currentTarget.reportValidity()) return;
     setError(""); setHandoff(""); setEncoding(true);
-    // Open synchronously so mobile browsers don't block the WhatsApp handoff after saving.
-    const tab = window.open("about:blank", "_blank"); if (tab) tab.opener = null;
     try {
       const attachments = await Promise.all(files.map(async f => ({ name: f.name, type: f.type, base64: await encodeFile(f) })));
       const data: PackageOrder = packageOrderSchema.parse({ id: crypto.randomUUID(), packageId: chosen.id, lang, name, phone, details, materialsDate: date, accepted: true, files: attachments });
       setEncoding(false); const result = await mutation.mutateAsync({ data });
-      if ("error" in result) { tab?.close(); setError(result.error === "files" ? c.fileError : c.error); return; }
-      const url = whatsappLink(result.text); setHandoff(url); if (tab) tab.location.href = url;
-    } catch { tab?.close(); setError(c.error); } finally { setEncoding(false); }
+      if ("error" in result) { setError(result.error === "files" ? c.fileError : c.error); return; }
+      setHandoff(result.id);
+      if (result.redirectUrl) window.location.assign(result.redirectUrl);
+    } catch { setError(c.error); } finally { setEncoding(false); }
   }
   const input = "mt-2 w-full rounded-xl border border-border bg-package-surface px-4 py-3 text-foreground outline-hidden focus:ring-2 focus:ring-primary/30";
   return <div className="bg-package-surface">
@@ -86,8 +84,8 @@ function Customize() {
           <p className="eyebrow text-primary">{c.summary}</p>
           {chosen&&totals?<><h2 className="display mt-5 text-4xl">{c.packageNames[chosen.id]}</h2><p className="mt-3 text-sm text-muted-foreground">{c.descriptions[chosen.id]}</p><dl className="my-7 space-y-4 border-y border-border py-6"><div className="flex justify-between gap-3"><dt>{c.setup}</dt><dd dir="ltr">AED {totals.setup}</dd></div>{totals.monthly>0?<div className="flex justify-between gap-3"><dt>{c.monthly}</dt><dd dir="ltr">AED {totals.monthly}</dd></div>:<p className="text-xs text-muted-foreground">{c.noSubscription}</p>}</dl><p className="text-sm">{c.total}</p><p className="display mt-2 text-5xl" dir="ltr">AED {totals.firstPayment}</p><p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.totalNote}</p></>:<p className="my-7 text-sm text-muted-foreground">{c.noSelection}</p>}
           <div className="mt-7 border-t border-border pt-6"><p className="text-sm font-semibold">{c.payment}</p><div className="mt-4 flex gap-3 rounded-xl border border-primary/30 bg-package-surface p-4"><LockKeyhole className="mt-1 size-4 shrink-0 text-primary"/><span className="text-sm font-medium">{c.after}</span><Check className="mt-1 size-4 shrink-0 text-primary"/></div><p className="mt-3 text-xs leading-relaxed text-muted-foreground">{c.paymentNote}</p>{online.data?.enabled&&online.data.test?<p className="mt-3 text-xs font-semibold text-primary">{t.pay.testBadge}</p>:!online.data?.enabled&&<p className="mt-3 text-xs text-muted-foreground">{c.paymentOff}</p>}</div>
-          <button type="submit" disabled={!chosen||!allAccepted||busy} className="mt-7 flex w-full items-center justify-between gap-3 rounded-full bg-primary px-5 py-4 text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy?c.saving:c.submit}<ArrowUpRight className="size-4 shrink-0"/></button>
-          {handoff&&<div role="status" className="mt-5 text-sm"><p>{c.saved}</p><a href={handoff} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-semibold text-primary underline">{c.open}</a></div>}
+          <button type="submit" disabled={!online.data?.enabled||!chosen||!allAccepted||busy} className="mt-7 flex w-full items-center justify-between gap-3 rounded-full bg-primary px-5 py-4 text-sm font-semibold text-primary-foreground disabled:opacity-40">{busy?c.saving:c.submit}<ArrowUpRight className="size-4 shrink-0"/></button>
+          {handoff&&<div role="status" className="mt-5 text-sm"><p>{c.saved}</p><Link to="/payment/$orderId" params={{orderId:handoff}} className="mt-3 inline-block font-semibold text-primary underline">{c.open}</Link></div>}
           {error&&<p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         </aside>
       </form>

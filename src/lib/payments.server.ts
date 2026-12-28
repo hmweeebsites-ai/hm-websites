@@ -2,8 +2,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
 import { ar, en } from "./translations";
 import { calcTotals } from "./pricing";
-import { buildOrderMessage } from "./order-message";
-import { nextPaymentStatus, orderAmountFils, orderReference, paymentMode, type OrderInput, type PaymentStatus, type PaymentView } from "./payment-rules";
+import { buildOrderMessage, confirmedPackageMessage } from "./order-message";
+import { canSubmitPaidOrder, nextPaymentStatus, orderAmountFils, orderReference, paymentMode, type OrderInput, type PaymentStatus, type PaymentView } from "./payment-rules";
 import { createIntent, getIntent, registerWebhook, ziinaConfig } from "./ziina.server";
 
 type Order = Database["public"]["Tables"]["payment_orders"]["Row"];
@@ -50,7 +50,7 @@ export async function saveOrder(input: OrderInput, hostname: string): Promise<{ 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** After delivery: opens Ziina's checkout for a saved order. Reuses an open payment instead of creating a second one. */
+/** Opens Ziina's checkout for a saved order. Reuses an open payment instead of creating a second one. */
 export async function beginPayment(orderId: string, origin: string, hostname: string): Promise<{ redirectUrl: string } | { error: "unavailable" | "not_found" | "paid" | "failed" }> {
   const mode = availability(hostname);
   if (!mode.enabled) return { error: "unavailable" };
@@ -131,6 +131,6 @@ export async function paymentView(orderId: string, hostname: string): Promise<Pa
   return {
     reference: order.reference, status, amountAed, test: order.test_mode, lang,
     paidAt: order.paid_at, transactionRef: order.ziina_payment_intent_id,
-    canPay: status !== "paid" && availability(hostname).enabled, whatsappText: lines.join("\n"),
+    canPay: status !== "paid" && availability(hostname).enabled, whatsappText: canSubmitPaidOrder(status) && order.package_id ? confirmedPackageMessage(lang === "ar" ? ar : en, order.order_message, lines.join("\n")) : lines.join("\n"),
   };
 }

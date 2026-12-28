@@ -8,6 +8,9 @@ export const orderReference = (id: string) => `HM-${id.replace(/-/g, "").slice(0
 /** Client-safe payment rules. Nothing here talks to Ziina or the database. */
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
 
+/** Final order handoff is available only after server-confirmed payment. */
+export const canSubmitPaidOrder = (status: PaymentStatus) => status === "paid";
+
 /** Ziina takes amounts in fils (AED 130 -> 13000). */
 export const amountFils = (aed: number) => Math.round(aed * 100);
 

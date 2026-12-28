@@ -45,3 +45,8 @@ export function buildPackageMessage(t: Dict, o: PackageOrder, links: string[], p
     ...[t.customize.agree, t.terms.cPricing, t.terms.cDeadline, t.terms.cDelay, t.terms.cPay].map(s => `✓ ${s}`),
     ...(links.length ? [c.attachment, ...links] : []), ...(paymentLink ? [`${c.payLink}: ${paymentLink}`] : [])].join("\n");
 }
+
+/** Called only after the server has verified Ziina payment. Keep the complete project handoff. */
+export function confirmedPackageMessage(t: Dict, storedMessage: string, confirmation: string) {
+  return [storedMessage.split("\n").filter(line => line !== t.packages.noPaid).join("\n"), "", confirmation].join("\n");
+}

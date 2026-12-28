@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHmac } from "crypto";
-import { mapZiinaStatus, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
+import { canSubmitPaidOrder, mapZiinaStatus, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
 import { verifySignature } from "@/lib/ziina.server";
 
 const order = { payment_status: "pending", amount_fils: 13000, ziina_payment_intent_id: "pi_1" };
@@ -70,4 +70,9 @@ describe("online order input", () => {
     expect(orderInputSchema.safeParse({ ...ok, reception: { ...ok.reception, whatsapp: "" } }).success).toBe(false);
   });
   it("cannot be saved as an at-request online payment plan", () => expect(orderInputSchema.safeParse({ ...ok, plan: "online" }).success).toBe(false));
+});
+
+describe("payment before final order submission", () => {
+ it("enables submission only for confirmed payment", () => expect(canSubmitPaidOrder("paid")).toBe(true));
+ it.each(["pending", "failed", "cancelled"] as const)("blocks submission for %s payment", status => expect(canSubmitPaidOrder(status)).toBe(false));
 });

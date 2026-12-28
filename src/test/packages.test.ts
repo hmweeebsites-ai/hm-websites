@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { PACKAGES, packageTotals } from "@/lib/pricing";
 import { packageOrderSchema, validProjectFiles } from "@/lib/package-order";
-import { buildPackageMessage } from "@/lib/order-message";
+import { buildPackageMessage, confirmedPackageMessage } from "@/lib/order-message";
 import { en, ar } from "@/lib/translations";
 import { whatsappLink } from "@/lib/contact";
 const order = { id:"3fa85f64-5717-4562-b3fc-2c963f66afa6",packageId:"showcase" as const,lang:"en" as const,name:"Test Client",phone:"+971554448845",details:"New business website",materialsDate:"2099-01-10",accepted:true as const,files:[] };
@@ -38,6 +38,20 @@ describe("package order validation and handoff",()=>{
    expect(text).toContain(`${t.packages.setup}: AED 150`);expect(text).toContain(`${t.packages.monthly}: AED 20`);expect(text).toContain(`${t.packages.total}: AED 170`);
    expect(text).toContain(t.packages.noPaid);expect(text).toContain("private-link");
    expect(new URL(whatsappLink(text)).pathname).toBe("/971554448845");
+  }
+ });
+});
+
+describe("paid package handoff", () => {
+ it("preserves project details and files after confirmation, removing the unpaid marker", () => {
+  for (const t of [en, ar]) {
+   const draft = buildPackageMessage(t, order, ["Project file: private-link"]);
+   const text = confirmedPackageMessage(t, draft, t.pay.msgPaid);
+   expect(text).toContain(order.details);
+   expect(text).toContain(order.phone);
+   expect(text).toContain("private-link");
+   expect(text).toContain(t.pay.msgPaid);
+   expect(text).not.toContain(t.packages.noPaid);
   }
  });
 });
