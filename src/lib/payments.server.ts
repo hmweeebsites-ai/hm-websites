@@ -120,6 +120,34 @@ export async function saveOrder(input: OrderInput, hostname: string): Promise<{ 
   return { ok: true };
 }
 
+/** Dashboard-only end-to-end check: always a Ziina test payment of the smallest amount, on whatever address the administrator uses. Charges nothing. */
+export const TEST_PAYMENT_FILS = 200;
+export async function startTestPayment(userId: string, origin: string, lang: "ar" | "en"): Promise<{ redirectUrl: string } | { error: "unavailable" | "failed" }> {
+  if (!ziinaConfig().token) return { error: "unavailable" };
+  const id = crypto.randomUUID();
+  const label = "HM.websites — Ziina test payment";
+  try {
+    // While real payments are on, notifications must keep going to the public address.
+    if (!switches(await readConfig()).live) await ensureWebhook(true);
+    const saved = await supabaseAdmin.from("payment_orders").insert({
+      id, reference: orderReference(id), site_type: "test", services: [], admin_option: null, business_name: label, order_message: label,
+      lang, setup_total_aed: TEST_PAYMENT_FILS / 100, amount_fils: TEST_PAYMENT_FILS, test_mode: true,
+    });
+    if (saved.error) throw saved.error;
+    const intent = await createIntent({ amountFils: TEST_PAYMENT_FILS, message: `HM.websites TEST ${orderReference(id)}`, returnUrl: `${origin}/payment/${id}`, test: true });
+    if (!intent.redirect_url || intent.amount !== TEST_PAYMENT_FILS) throw new Error("Unexpected Ziina response");
+    const { error } = await supabaseAdmin.from("payment_orders").update({ ziina_payment_intent_id: intent.id, ziina_status: intent.status, ziina_redirect_url: intent.redirect_url, status_updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw error;
+    const log = await supabaseAdmin.from("agency_activity").insert({ actor_id: userId, action: "START", entity: "ziina_test_payment", entity_id: id });
+    if (log.error) console.error("[payments] could not log test payment", log.error);
+    return { redirectUrl: intent.redirect_url };
+  } catch (e) {
+    console.error("[payments] could not start test payment", e instanceof Error ? e.message : "unknown");
+    await supabaseAdmin.from("payment_orders").delete().eq("id", id).is("ziina_payment_intent_id", null);
+    return { error: "failed" };
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Opens Ziina's checkout for a saved order. Reuses an open payment instead of creating a second one. */

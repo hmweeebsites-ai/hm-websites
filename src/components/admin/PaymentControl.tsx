@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, CreditCard, Lock, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
-import { changePaymentSwitch, getPaymentSettings, testZiinaConnection } from "@/lib/agency-admin.functions";
+import { changePaymentSwitch, getPaymentSettings, startZiinaTestPayment, testZiinaConnection } from "@/lib/agency-admin.functions";
 import { liveRequirements } from "@/lib/payment-rules";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,12 @@ export function PaymentControl({ editable }: { editable: boolean }) {
     },
     onError: (e) => toast.error(failureText(c, e)),
   });
+  const startTest = useServerFn(startZiinaTestPayment);
+  const testPay = useMutation({
+    mutationFn: () => startTest({ data: { lang } }),
+    onSuccess: (r) => { if ("redirectUrl" in r && r.redirectUrl.startsWith("https://")) window.location.assign(r.redirectUrl); else toast.error(c.testPayFailed, { duration: 12000 }); },
+    onError: (e) => toast.error(failureText(c, e)),
+  });
   const s = q.data && "settings" in q.data ? q.data.settings : undefined;
   const loadError = q.isError ? failureText(c, q.error) : q.data && "error" in q.data ? (q.data.error === "access" ? c.errAccess : c.errStorage) : c.errServer;
   const row = "flex items-start justify-between gap-4";
@@ -73,6 +79,10 @@ export function PaymentControl({ editable }: { editable: boolean }) {
           {s.checks[k] ? <Check className="mt-0.5 size-4 shrink-0 text-primary" /> : <X className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
           <span className={s.checks[k] ? "" : "text-muted-foreground"}>{c[`check_${k}`]}<span className="sr-only"> — {s.checks[k] ? c.done : c.notDone}</span></span>
         </li>)}</ul>
+        {!s.checks.testPayment && s.checks.token && <div className="mt-5 rounded-xl border border-primary/30 bg-background p-4">
+          <p className="text-xs leading-relaxed text-muted-foreground">{c.testPayHint}</p>
+          <Button type="button" className="mt-4 w-full rounded-full" disabled={!s.canChange || testPay.isPending} aria-busy={testPay.isPending} onClick={() => testPay.mutate()}>{testPay.isPending && <RefreshCw className="animate-spin" />}{testPay.isPending ? c.testPayStarting : c.testPayStart}</Button>
+        </div>}
       </div>
 
       <Button type="button" variant="outline" className="mt-7 w-full rounded-full" disabled={!editable || !s.checks.token || connection.isPending} aria-busy={connection.isPending} onClick={() => connection.mutate()}>{connection.isPending && <RefreshCw className="animate-spin" />}{connection.isPending ? c.testing : c.testConnection}</Button>
