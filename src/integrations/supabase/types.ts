@@ -14,6 +14,154 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_access: {
+        Row: {
+          access_level: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_level?: string
+          user_id: string
+        }
+        Update: {
+          access_level?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agency_activity: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      agency_media: {
+        Row: {
+          bucket: string
+          created_at: string
+          folder: string
+          id: string
+          mime_type: string
+          name: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          folder?: string
+          id?: string
+          mime_type: string
+          name: string
+          path: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          folder?: string
+          id?: string
+          mime_type?: string
+          name?: string
+          path?: string
+        }
+        Relationships: []
+      }
+      agency_packages: {
+        Row: {
+          description_ar: string | null
+          description_en: string | null
+          enabled: boolean
+          features_ar: string[] | null
+          features_en: string[] | null
+          id: string
+          monthly_aed: number
+          name_ar: string | null
+          name_en: string | null
+          setup_aed: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          description_ar?: string | null
+          description_en?: string | null
+          enabled?: boolean
+          features_ar?: string[] | null
+          features_en?: string[] | null
+          id: string
+          monthly_aed?: number
+          name_ar?: string | null
+          name_en?: string | null
+          setup_aed: number
+          updated_at?: string
+        }
+        Update: {
+          description_ar?: string | null
+          description_en?: string | null
+          enabled?: boolean
+          features_ar?: string[] | null
+          features_en?: string[] | null
+          id?: string
+          monthly_aed?: number
+          name_ar?: string | null
+          name_en?: string | null
+          setup_aed?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      agency_subscriptions: {
+        Row: {
+          expires_on: string
+          notes: string
+          order_id: string
+          renewal_due_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_on: string
+          notes?: string
+          order_id: string
+          renewal_due_on: string
+        }
+        Update: {
+          expires_on?: string
+          notes?: string
+          order_id?: string
+          renewal_due_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agency_subscriptions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "payment_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_settings: {
         Row: {
           id: boolean
@@ -59,9 +207,11 @@ export type Database = {
           business_name: string
           created_at: string
           currency: string
+          customer_email: string | null
           customer_name: string | null
           customer_phone: string | null
           id: string
+          internal_notes: string
           lang: string
           last_error: string | null
           material_paths: string[]
@@ -72,6 +222,7 @@ export type Database = {
           paid_at: string | null
           payment_status: string
           project_details: string | null
+          project_status: string
           reference: string
           services: string[]
           setup_total_aed: number
@@ -89,9 +240,11 @@ export type Database = {
           business_name: string
           created_at?: string
           currency?: string
+          customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          internal_notes?: string
           lang?: string
           last_error?: string | null
           material_paths?: string[]
@@ -102,6 +255,7 @@ export type Database = {
           paid_at?: string | null
           payment_status?: string
           project_details?: string | null
+          project_status?: string
           reference: string
           services?: string[]
           setup_total_aed: number
@@ -118,9 +272,11 @@ export type Database = {
           business_name?: string
           created_at?: string
           currency?: string
+          customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           id?: string
+          internal_notes?: string
           lang?: string
           last_error?: string | null
           material_paths?: string[]
@@ -131,6 +287,7 @@ export type Database = {
           paid_at?: string | null
           payment_status?: string
           project_details?: string | null
+          project_status?: string
           reference?: string
           services?: string[]
           setup_total_aed?: number
@@ -140,6 +297,25 @@ export type Database = {
           ziina_payment_intent_id?: string | null
           ziina_redirect_url?: string | null
           ziina_status?: string | null
+        }
+        Relationships: []
+      }
+      site_content: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -213,6 +389,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agency_access: { Args: Record<PropertyKey, never>; Returns: string }
+      agency_customers: {
+        Args: { page_offset?: number; search_text?: string }
+        Returns: Json
+      }
+      agency_statistics: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
