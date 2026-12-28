@@ -14,8 +14,10 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomizeRouteImport } from './routes/customize'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PaymentOrderIdRouteImport } from './routes/payment.$orderId'
 import { Route as WorkIndexRouteImport } from './routes/work.index'
 import { Route as WorkSlugRouteImport } from './routes/work.$slug'
+import { Route as ApiPublicZiinaWebhookRouteImport } from './routes/api/public/ziina/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,6 +44,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaymentOrderIdRoute = PaymentOrderIdRouteImport.update({
+  id: '/payment/$orderId',
+  path: '/payment/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorkIndexRoute = WorkIndexRouteImport.update({
   id: '/work/',
   path: '/work/',
@@ -52,6 +59,11 @@ const WorkSlugRoute = WorkSlugRouteImport.update({
   path: '/work/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicZiinaWebhookRoute = ApiPublicZiinaWebhookRouteImport.update({
+  id: '/api/public/ziina/webhook',
+  path: '/api/public/ziina/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,8 +71,10 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/customize': typeof CustomizeRoute
   '/pricing': typeof PricingRoute
+  '/payment/$orderId': typeof PaymentOrderIdRoute
   '/work/$slug': typeof WorkSlugRoute
   '/work/': typeof WorkIndexRoute
+  '/api/public/ziina/webhook': typeof ApiPublicZiinaWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -68,8 +82,10 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/customize': typeof CustomizeRoute
   '/pricing': typeof PricingRoute
+  '/payment/$orderId': typeof PaymentOrderIdRoute
   '/work/$slug': typeof WorkSlugRoute
   '/work': typeof WorkIndexRoute
+  '/api/public/ziina/webhook': typeof ApiPublicZiinaWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -78,8 +94,10 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/customize': typeof CustomizeRoute
   '/pricing': typeof PricingRoute
+  '/payment/$orderId': typeof PaymentOrderIdRoute
   '/work/$slug': typeof WorkSlugRoute
   '/work/': typeof WorkIndexRoute
+  '/api/public/ziina/webhook': typeof ApiPublicZiinaWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -89,8 +107,10 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customize'
     | '/pricing'
+    | '/payment/$orderId'
     | '/work/$slug'
     | '/work/'
+    | '/api/public/ziina/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -98,8 +118,10 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customize'
     | '/pricing'
+    | '/payment/$orderId'
     | '/work/$slug'
     | '/work'
+    | '/api/public/ziina/webhook'
   id:
     | '__root__'
     | '/'
@@ -107,8 +129,10 @@ export interface FileRouteTypes {
     | '/contact'
     | '/customize'
     | '/pricing'
+    | '/payment/$orderId'
     | '/work/$slug'
     | '/work/'
+    | '/api/public/ziina/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -117,8 +141,10 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CustomizeRoute: typeof CustomizeRoute
   PricingRoute: typeof PricingRoute
+  PaymentOrderIdRoute: typeof PaymentOrderIdRoute
   WorkSlugRoute: typeof WorkSlugRoute
   WorkIndexRoute: typeof WorkIndexRoute
+  ApiPublicZiinaWebhookRoute: typeof ApiPublicZiinaWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/payment/$orderId': {
+      id: '/payment/$orderId'
+      path: '/payment/$orderId'
+      fullPath: '/payment/$orderId'
+      preLoaderRoute: typeof PaymentOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/work/': {
       id: '/work/'
       path: '/work'
@@ -172,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ziina/webhook': {
+      id: '/api/public/ziina/webhook'
+      path: '/api/public/ziina/webhook'
+      fullPath: '/api/public/ziina/webhook'
+      preLoaderRoute: typeof ApiPublicZiinaWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -181,8 +221,10 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CustomizeRoute: CustomizeRoute,
   PricingRoute: PricingRoute,
+  PaymentOrderIdRoute: PaymentOrderIdRoute,
   WorkSlugRoute: WorkSlugRoute,
   WorkIndexRoute: WorkIndexRoute,
+  ApiPublicZiinaWebhookRoute: ApiPublicZiinaWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

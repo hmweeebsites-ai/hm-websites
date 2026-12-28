@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getPaymentAvailability, saveOrderForPayment } from "@/lib/payments.functions";
+import { orderReference } from "@/lib/payment-rules";
 import { Check, Info } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { whatsappLink } from "@/lib/contact";
@@ -65,6 +69,12 @@ function Customize() {
   const allOk = agreed && Object.values(checks).every(Boolean) && isReceptionValid(reception);
   const today = new Date().toISOString().slice(0, 10);
   const tot = calcTotals(services, admin);
+  const p = t.pay;
+  const availabilityFn = useServerFn(getPaymentAvailability);
+  const saveFn = useServerFn(saveOrderForPayment);
+  // Online payment (after delivery) is offered only once Ziina is configured for this site.
+  const { data: online } = useQuery({ queryKey: ["payment-availability"], queryFn: () => availabilityFn(), staleTime: 60_000 });
+  const save = useMutation({ mutationFn: saveFn, onSuccess: (r) => { if ("error" in r) setError(p.saveError); }, onError: () => setError(p.saveError) });
   const toggle = (id: ServiceId) => setServices((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const set = (k: keyof OrderForm) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -72,7 +82,13 @@ function Customize() {
     e.preventDefault();
     if (!allOk || !e.currentTarget.reportValidity()) { setError(d.invalid); return; }
     setError("");
-    window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, {...f,reception})), "_blank", "noopener,noreferrer");
+    let payLink = "";
+    if (online?.enabled && reception.method) {
+      const id = crypto.randomUUID();
+      payLink = `\n\n${p.reference}: ${orderReference(id)}\n${p.msgLink}: ${window.location.origin}/payment/${id}`;
+      save.mutate({ data: { id, lang, plan, services, admin, siteType: f.siteType, business: f.business, prefLang: f.prefLang, notes: f.notes, domain: f.domain, materialsDate: f.materialsDate, reception: { ...reception, method: reception.method } } });
+    }
+    window.open(whatsappLink(buildOrderMessage(t, services, admin, plan, {...f,reception}) + payLink), "_blank", "noopener,noreferrer");
     setSent(true);
   };
 
@@ -195,7 +211,8 @@ function Customize() {
               <p className="text-ink-muted">{plan === "deposit" ? c.remainingDeposit : c.dueAfter}</p>
             </div>
             <p className="mt-6 text-xs text-ink-muted">{c.subInfo}</p>
-            <p className="mt-3 text-xs text-ink-muted">{c.payNote}</p>
+            <p className="mt-3 text-xs text-ink-muted">{online?.enabled ? p.note : c.payNote}</p>
+            {online?.enabled && online.test && <p className="mt-3 text-xs font-semibold">{p.testBadge}</p>}
             <Button type="submit" disabled={!allOk} className="eyebrow mt-8 h-auto w-full whitespace-normal bg-ink-foreground px-8 py-4 text-ink hover:bg-ink-foreground/80">{c.submit}</Button>
             {reception.method && <p className="mt-4 text-sm text-ink-muted">{d.selected}: {d[reception.method]}</p>}
             {sent && <p role="status" className="mt-4 text-sm">{c.after}</p>}

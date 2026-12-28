@@ -20,6 +20,7 @@ export type Database = {
           instagram: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           instagram?: string
@@ -32,12 +33,102 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_config: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      payment_orders: {
+        Row: {
+          admin_option: string | null
+          amount_fils: number
+          business_name: string
+          created_at: string
+          currency: string
+          id: string
+          lang: string
+          last_error: string | null
+          order_message: string
+          paid_at: string | null
+          payment_status: string
+          reference: string
+          services: string[]
+          setup_total_aed: number
+          site_type: string
+          status_updated_at: string
+          test_mode: boolean
+          ziina_payment_intent_id: string | null
+          ziina_redirect_url: string | null
+          ziina_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_option?: string | null
+          amount_fils: number
+          business_name: string
+          created_at?: string
+          currency?: string
+          id?: string
+          lang?: string
+          last_error?: string | null
+          order_message: string
+          paid_at?: string | null
+          payment_status?: string
+          reference: string
+          services?: string[]
+          setup_total_aed: number
+          site_type: string
+          status_updated_at?: string
+          test_mode: boolean
+          ziina_payment_intent_id?: string | null
+          ziina_redirect_url?: string | null
+          ziina_status?: string | null
+        }
+        Update: {
+          admin_option?: string | null
+          amount_fils?: number
+          business_name?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          lang?: string
+          last_error?: string | null
+          order_message?: string
+          paid_at?: string | null
+          payment_status?: string
+          reference?: string
+          services?: string[]
+          setup_total_aed?: number
+          site_type?: string
+          status_updated_at?: string
+          test_mode?: boolean
+          ziina_payment_intent_id?: string | null
+          ziina_redirect_url?: string | null
+          ziina_status?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -56,24 +147,25 @@ export type Database = {
           annual_subscription: number
           business: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           first_payment: number
           id: string
-          items: Json
+          items: NonNullable<Json>
           language: string
           reply_contact: string
           setup_total: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           accepted_terms: boolean
           annual_subscription: number
           business: string
           created_at?: string
-          details: Json
+          details: NonNullable<Json>
           first_payment: number
           id: string
-          items?: Json
+          items?: NonNullable<Json>
           language: string
           reply_contact: string
           setup_total: number
@@ -84,10 +176,10 @@ export type Database = {
           annual_subscription?: number
           business?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           first_payment?: number
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           language?: string
           reply_contact?: string
           setup_total?: number

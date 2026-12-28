@@ -37,3 +37,6 @@ use the editor.
 - All prices live in `src/lib/pricing.ts` (`calcTotals`); WhatsApp order text is built in `src/lib/order-message.ts`. Why: one place for price changes.
 
 - Client website order-reception requirements are validated in `src/lib/order-delivery.ts` and included by `buildOrderMessage`; the customization request always goes to the agency WhatsApp, not the selected client destination. Why: future website requirements must not redirect the agency intake.
+
+- Ziina payments: API calls live only in `src/lib/ziina.server.ts`, order/payment state in `src/lib/payments.server.ts`, pure rules in `src/lib/payment-rules.ts`; an order becomes paid only from a status re-read from Ziina's API (webhook and return page both re-read), amounts come from `calcTotals` on the server. Why: the browser and webhook payloads are never trusted for money.
+- Payments are off without `ZIINA_API_TOKEN`, test-only on preview hosts until `ZIINA_LIVE_MODE` is exactly `true`. Why: live charging must be an explicit switch after an end-to-end test.
