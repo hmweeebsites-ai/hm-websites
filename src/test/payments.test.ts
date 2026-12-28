@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHmac } from "crypto";
-import { canSubmitPaidOrder, mapZiinaStatus, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
+import { canSubmitPaidOrder, liveRequirements, mapZiinaStatus, missingForLive, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
 import { verifySignature } from "@/lib/ziina.server";
 
 const order = { payment_status: "pending", amount_fils: 13000, ziina_payment_intent_id: "pi_1" };
@@ -75,4 +75,18 @@ describe("online order input", () => {
 describe("payment before final order submission", () => {
  it("enables submission only for confirmed payment", () => expect(canSubmitPaidOrder("paid")).toBe(true));
  it.each(["pending", "failed", "cancelled"] as const)("blocks submission for %s payment", status => expect(canSubmitPaidOrder(status)).toBe(false));
+});
+
+describe("dashboard payment switches", () => {
+  const live = "hm-websites.lovable.app", preview = "id-preview--d4e2d020-5f3b-4a36-bf1f-a8aebe22d185.lovable.app";
+  const ready = { token: true, webhookSecret: true, connection: true, webhookRegistered: true, webhookVerified: true, testPayment: true };
+  it("turning Ziina off closes checkout everywhere, even when live", () => {
+    expect(paymentMode({ hasToken: true, enabled: false, live: true, hostname: live }).enabled).toBe(false);
+    expect(paymentMode({ hasToken: true, enabled: false, live: false, hostname: preview }).enabled).toBe(false);
+  });
+  it("turning Ziina on never makes payments live by itself", () => expect(paymentMode({ hasToken: true, enabled: true, live: false, hostname: live })).toEqual({ enabled: false, test: true }));
+  it("live payments need credentials, webhook verification and a confirmed test payment", () => {
+    expect(missingForLive(ready)).toEqual([]);
+    for (const k of liveRequirements) expect(missingForLive({ ...ready, [k]: false })).toEqual([k]);
+  });
 });

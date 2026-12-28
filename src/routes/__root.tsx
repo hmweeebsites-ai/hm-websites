@@ -19,6 +19,7 @@ import { getAgencyConfig } from "@/lib/agency-public.functions";
 import { AgencyProvider } from "@/lib/agency-context";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider } from "@/lib/i18n";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -144,6 +145,7 @@ function RootComponent() {
         <Outlet />
       </main>
       {!privatePage && <Footer />}
+      <Toaster position="top-center" />
       </LanguageProvider></AgencyProvider>
     </QueryClientProvider>
   );

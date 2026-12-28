@@ -39,7 +39,7 @@ use the editor.
 - Client website order-reception requirements are validated in `src/lib/order-delivery.ts` and included by `buildOrderMessage`; the customization request always goes to the agency WhatsApp, not the selected client destination. Why: future website requirements must not redirect the agency intake.
 
 - Ziina payments: API calls live only in `src/lib/ziina.server.ts`, order/payment state in `src/lib/payments.server.ts`, pure rules in `src/lib/payment-rules.ts`; an order becomes paid only from a status re-read from Ziina's API (webhook and return page both re-read), amounts come from the validated saved package catalog for new packages, with previously saved legacy amounts preserved. Why: the browser and webhook payloads are never trusted for money.
-- Payments are off without `ZIINA_API_TOKEN`, test-only on preview hosts until `ZIINA_LIVE_MODE` is exactly `true`. Why: live charging must be an explicit switch after an end-to-end test.
+- Payments are off without `ZIINA_API_TOKEN`; the dashboard on/off and live switches are rows in the server-only `payment_config` table, read through `availability()`, and `setPaymentSwitch` refuses live until every `liveRequirements` check in `payment-rules.ts` passes. Why: an admin toggle must never bypass credentials, webhook verification or a confirmed test payment.
 
 - Package intake uses `package-order.functions.ts` and `package-order.server.ts`; customer files go to private Cloud storage with limited signed links in the agency WhatsApp handoff. Why: keep files private and server-validated with short-lived administrator downloads.
 

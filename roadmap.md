@@ -15,3 +15,8 @@
 - [x] Verify customer-to-admin flow, exports, access restrictions and bilingual mobile layouts.
 - [x] Reserve full administrator access for verified hm.weeebsites@gmail.com; Google/Lovable and confirmed email sign-in available.
 - [ ] Waiting on owner: sign in at /auth with hm.weeebsites@gmail.com to activate the reserved administrator account.
+
+# Dashboard settings upgrade
+- [x] Ziina card: on/off switch, status, test/live mode, locked live switch, connection test, last-saved date.
+- [x] Package preview from unsaved edits, last-saved dates, success/error notifications, links between settings, content and packages.
+- [ ] Waiting on owner: complete a no-money Ziina test payment so the last two go-live checks turn green.

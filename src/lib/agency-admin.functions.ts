@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { adminReadSchema,adminCommandSchema } from "./agency";
 export const getAdminData=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>adminReadSchema.parse(v)).handler(async({data,context})=>{const {adminData}=await import("./agency-admin.server");return adminData(context.supabase,data);});
@@ -12,3 +13,9 @@ export const uploadAdminMedia=createServerFn({method:"POST"}).middleware([requir
  const uploaded=await context.supabase.storage.from(bucket).upload(path,bytes,{contentType:data.type});if(uploaded.error)throw new Error("Upload failed");
  const row=await context.supabase.from("agency_media").insert({name:data.name,path,bucket,mime_type:data.type,folder:data.folder}).select("id").single();if(row.error)throw new Error("Media record could not be saved");return {id:row.data.id,url:data.publish?`/api/public/media/${row.data.id}`:null};
 });
+
+/** Ziina connection status for the dashboard. Never returns a token or secret. */
+export const getPaymentSettings=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{const {adminLevel}=await import("./agency-admin.server");const level=await adminLevel(context.supabase);const {paymentSettings}=await import("./payments.server");return paymentSettings(new URL(getRequest().url).hostname,level==="admin");});
+/** Full administrators only. The live switch is refused on the server until every requirement is met. */
+export const changePaymentSwitch=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>z.object({name:z.enum(["enabled","live"]),on:z.boolean()}).parse(v)).handler(async({data,context})=>{const {adminLevel}=await import("./agency-admin.server");if(await adminLevel(context.supabase)!=="admin")throw new Error("Full administrator access required");const {setPaymentSwitch}=await import("./payments.server");return setPaymentSwitch(context.userId,data.name,data.on);});
+export const testZiinaConnection=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{const {adminLevel}=await import("./agency-admin.server");if(await adminLevel(context.supabase)==="viewer")throw new Error("View-only access");const {testConnection}=await import("./payments.server");return testConnection();});

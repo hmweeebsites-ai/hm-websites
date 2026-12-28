@@ -51,11 +51,23 @@ export function isPreviewHost(hostname: string) {
  * No key: payments are off. Key without the live switch: test payments, offered on preview only,
  * so the public site never shows a test checkout. Live switch on: real payments everywhere.
  */
-export function paymentMode(o: { hasToken: boolean; live: boolean; hostname: string }) {
+export function paymentMode(o: { hasToken: boolean; live: boolean; hostname: string; enabled?: boolean }) {
   if (!o.hasToken) return { enabled: false, test: true };
+  // The dashboard off switch pauses checkout without touching the saved connection.
+  if (o.enabled === false) return { enabled: false, test: !o.live };
   if (o.live) return { enabled: true, test: false };
   return { enabled: isPreviewHost(o.hostname), test: true };
 }
+
+/** Everything that must be true before real money can be charged. The dashboard switch cannot skip any of them. */
+export const liveRequirements = ["token", "webhookSecret", "connection", "webhookRegistered", "webhookVerified", "testPayment"] as const;
+export type LiveRequirement = (typeof liveRequirements)[number];
+export type LiveChecks = Record<LiveRequirement, boolean>;
+export const missingForLive = (checks: LiveChecks) => liveRequirements.filter((k) => !checks[k]);
+export type PaymentSettings = {
+  checks: LiveChecks; missing: LiveRequirement[]; enabled: boolean; live: boolean; offered: boolean;
+  connection: "ok" | "failed" | "untested"; connectionCheckedAt: string | null; lastSaved: string | null; canChange: boolean;
+};
 
 const serviceIds = SERVICES.map((s) => s.id) as [ServiceId, ...ServiceId[]];
 const adminIds = ADMIN_OPTIONS.map((a) => a.id) as [AdminId, ...AdminId[]];

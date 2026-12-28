@@ -7,8 +7,6 @@ const API = "https://api-v2.ziina.com/api";
 export function ziinaConfig() {
   return {
     token: process.env["ZIINA_API_TOKEN"] || null,
-    /** Real money only when this is exactly "true"; otherwise every payment is a Ziina test payment. */
-    live: process.env["ZIINA_LIVE_MODE"] === "true",
     webhookSecret: process.env["ZIINA_WEBHOOK_SECRET"] || null,
   };
 }
@@ -48,6 +46,20 @@ export async function createIntent(o: { amountFils: number; message: string; ret
 
 export async function getIntent(id: string): Promise<ZiinaIntent> {
   return intentSchema.parse(await call(`/payment_intent/${encodeURIComponent(id)}`, { method: "GET" }));
+}
+
+/** Asks Ziina whether it accepts the saved access token. Creates nothing and charges nothing. */
+export async function checkConnection(intentId: string | null) {
+  const { token } = ziinaConfig();
+  if (!token) return false;
+  try {
+    const res = await fetch(`${API}/payment_intent/${encodeURIComponent(intentId ?? "00000000-0000-4000-8000-000000000000")}`, { headers: { Authorization: `Bearer ${token}` } });
+    // Ziina answers 401 for a rejected token; an unknown payment id with a valid token is a 4xx that is not 401/403.
+    return res.ok || (res.status !== 401 && res.status !== 403 && res.status < 500);
+  } catch (e) {
+    console.error("[ziina] connection check failed", e);
+    return false;
+  }
 }
 
 /** Tells Ziina where to send payment notifications, signed with our secret. */

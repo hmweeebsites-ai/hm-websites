@@ -24,7 +24,7 @@ export async function adminData(client:Client,input:AdminRead){
  }else if(input.section==="users"&&access==="admin"){
   const r=await client.from("admin_invitations").select("*").order("email").range(start,end);assertResult(r);rows=r.data??[];count=start+rows.length+(rows.length===25?1:0);
  }
- const [packages,content,activity]=await Promise.all([client.from("agency_packages").select("*").order("setup_aed"),client.from("site_content").select("key,value").in("key",["copy.en","copy.ar","settings","portfolio"]),client.from("agency_activity").select("*").order("created_at",{ascending:false}).order("id").limit(15)]);
+ const [packages,content,activity]=await Promise.all([client.from("agency_packages").select("*").order("setup_aed"),client.from("site_content").select("key,value,updated_at").in("key",["copy.en","copy.ar","settings","portfolio"]),client.from("agency_activity").select("*").order("created_at",{ascending:false}).order("id").limit(15)]);
  for(const r of [packages,content,activity])assertResult(r);
  return {access,rows,count,statistics:stats.data,packages:packages.data??[],content:content.data??[],activity:activity.data??[]};
 }

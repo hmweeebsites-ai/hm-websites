@@ -16,7 +16,7 @@ export function fileMatches(type: string, bytes: Uint8Array) {
 }
 /** Public intake: validates limited files, keeps them private and only returns this submitted order's handoff. */
 export async function preparePackageOrder(o: PackageOrder, origin: string) {
-  const mode = availability(new URL(origin).hostname);
+  const mode = await availability(new URL(origin).hostname);
   if (!mode.enabled) return { error: "unavailable" } as const;
   const config = await readAgencyConfig();
   const selected = config.packages.find(p => p.id === o.packageId);

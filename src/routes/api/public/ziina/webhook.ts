@@ -16,13 +16,14 @@ export const Route = createFileRoute("/api/public/ziina/webhook")({
         const ip = request.headers.get("cf-connecting-ip");
         if (ip && !ZIINA_IPS.includes(ip)) console.warn(`[ziina] signed webhook from unlisted address ${ip}`);
 
+        const { recordWebhookVerified, syncByIntentId } = await import("@/lib/payments.server");
+        await recordWebhookVerified();
         let json: unknown;
         try { json = JSON.parse(raw); } catch { return new Response("Invalid body", { status: 400 }); }
         const parsed = z.object({ event: z.string(), data: z.object({ id: z.string().min(1).max(100) }).passthrough() }).safeParse(json);
         if (!parsed.success) return new Response("Invalid body", { status: 400 });
         if (parsed.data.event !== "payment_intent.status.updated") return new Response("ignored");
         try {
-          const { syncByIntentId } = await import("@/lib/payments.server");
           await syncByIntentId(parsed.data.data.id);
           return new Response("ok");
         } catch (e) {
