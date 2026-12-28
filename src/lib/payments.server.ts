@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
+import { readAgencyConfig } from "./agency-public.server";
 import { ar, en } from "./translations";
 import { calcTotals } from "./pricing";
 import { buildOrderMessage, confirmedPackageMessage } from "./order-message";
@@ -128,7 +129,9 @@ export async function paymentView(orderId: string, hostname: string): Promise<Pa
     `*${p.msgPaid}*`, `${p.reference}: ${order.reference}`, `${p.business}: ${order.business_name}`, `${p.amount}: AED ${amountAed}`,
     `${p.txn}: ${order.ziina_payment_intent_id ?? "-"}`, `${p.paidAt}: ${order.paid_at ?? "-"}`, ...(order.test_mode ? [`⚠ ${p.msgTest}`] : []),
   ] : [];
+  const config=await readAgencyConfig();
   return {
+    whatsappNumber:config.settings.whatsapp??"971554448845",
     reference: order.reference, status, amountAed, test: order.test_mode, lang,
     paidAt: order.paid_at, transactionRef: order.ziina_payment_intent_id,
     canPay: status !== "paid" && availability(hostname).enabled, whatsappText: canSubmitPaidOrder(status) && order.package_id ? confirmedPackageMessage(lang === "ar" ? ar : en, order.order_message, lines.join("\n")) : lines.join("\n"),

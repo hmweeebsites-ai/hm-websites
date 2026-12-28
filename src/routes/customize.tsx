@@ -1,10 +1,14 @@
+import { getAgencyConfig } from "@/lib/agency-public.functions";
+import { agencySeoMeta } from "@/lib/agency";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Upload, LockKeyhole, ArrowUpRight } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { packageById, packageTotals, type PackageId } from "@/lib/pricing";
+import { currentPackageTotals } from "@/lib/agency";
+import { useAgency } from "@/lib/agency-context";
+import { type PackageId } from "@/lib/pricing";
 import { PackageCards } from "@/components/site/PackageCards";
 import { PaymentPolicy } from "@/components/site/PaymentPolicy";
 import { ClientTerms } from "@/components/site/ClientTerms";
@@ -14,12 +18,14 @@ import { FILE_TYPES, validProjectFiles, packageOrderSchema, type PackageOrder } 
 
 export const Route = createFileRoute("/customize")({
   validateSearch: (s: Record<string, unknown>): { package?: string } => typeof s["package"] === "string" ? { package: s["package"] } : {},
-  head: () => ({ meta: [
+  loader: ({context})=>context.queryClient.ensureQueryData({queryKey:["agency-public"],queryFn:()=>getAgencyConfig(),staleTime:30000}),
+  head: ({loaderData}) => ({ meta: [
     { title: "Choose Your Website or Digital Menu Package | HM.websites" },
     { name: "description", content: "Choose Showcase AED 130, Business AED 210, Premium AED 310, QR Menu AED 70, or online ordering AED 150 plus AED 20 monthly. No paid extras." },
     { property: "og:title", content: "Simple packages. Clear prices. | HM.websites" },
     { property: "og:description", content: "Compare packages and send your project request to HM.websites. Secure Ziina payment at checkout before order submission." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      ...agencySeoMeta("/customize",loaderData),
   ] }), component: Customize,
 });
 async function encodeFile(file: File) {
@@ -28,9 +34,10 @@ async function encodeFile(file: File) {
 function Customize() {
   const { t, lang } = useLang(); const c = t.packages;
   const search = Route.useSearch(); const navigate = Route.useNavigate();
-  const chosen = packageById(search.package ?? "");
-  const [service, setService] = useState<"website" | "menu">(chosen?.service ?? "website");
-  const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [details, setDetails] = useState(""); const [date, setDate] = useState("");
+  const config=useAgency();
+  const chosen = config.packages.find(p=>p.id===search.package);
+  const [service, setService] = useState<"website" | "menu">(chosen?.id.startsWith("qr-") ? "menu" : "website");
+  const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [email,setEmail]=useState(""); const [details, setDetails] = useState(""); const [date, setDate] = useState("");
   const [files, setFiles] = useState<File[]>([]); const [error, setError] = useState(""); const [handoff, setHandoff] = useState("");
   const [checks, setChecks] = useState({ policy: false, cPricing: false, cDeadline: false, cDelay: false, cPay: false });
   const [encoding, setEncoding] = useState(false);
@@ -39,14 +46,14 @@ function Customize() {
   const submitFn = useServerFn(submitPackageOrder);
   const mutation = useMutation({ mutationFn: submitFn });
   const busy = mutation.isPending || encoding; const allAccepted = Object.values(checks).every(Boolean);
-  const totals = chosen ? packageTotals(chosen.id) : null;
+  const totals = chosen ? currentPackageTotals(chosen) : null;
   const select = (id: PackageId) => { setHandoff(""); void navigate({ to: "/customize", search: { package: id }, replace: true, resetScroll: false }); };
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (!online.data?.enabled || !chosen || !allAccepted || !e.currentTarget.reportValidity()) return;
     setError(""); setHandoff(""); setEncoding(true);
     try {
       const attachments = await Promise.all(files.map(async f => ({ name: f.name, type: f.type, base64: await encodeFile(f) })));
-      const data: PackageOrder = packageOrderSchema.parse({ id: crypto.randomUUID(), packageId: chosen.id, lang, name, phone, details, materialsDate: date, accepted: true, files: attachments });
+      const data: PackageOrder = packageOrderSchema.parse({ id: crypto.randomUUID(), packageId: chosen.id, lang, name, phone, email, details, materialsDate: date, accepted: true, files: attachments });
       setEncoding(false); const result = await mutation.mutateAsync({ data });
       if ("error" in result) { setError(result.error === "files" ? c.fileError : c.error); return; }
       setHandoff(result.id);
@@ -70,6 +77,7 @@ function Customize() {
             <label className="text-sm font-medium">{c.phone}<input aria-label={c.phone} required type="tel" dir="ltr" pattern="\+?[1-9][0-9]{7,14}" maxLength={16} autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} className={input}/></label>
             <label className="text-sm font-medium sm:col-span-2">{c.project}<textarea aria-label={c.project} required rows={4} maxLength={2000} value={details} onChange={e=>setDetails(e.target.value)} className={input}/></label>
             <label className="text-sm font-medium sm:col-span-2">{t.terms.dateLabel}<input aria-label={t.terms.dateLabel} type="date" required min={new Date().toISOString().slice(0,10)} value={date} onChange={e=>setDate(e.target.value)} className={input}/><span className="mt-2 block text-xs text-muted-foreground">{t.terms.dateHint}</span></label>
+            <label className="text-sm font-medium sm:col-span-2">{t.admin.emailOptional}<input type="email" aria-label={t.admin.emailOptional} maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} className={input}/></label>
           </div>
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-secondary/15 p-6">
             <label className="block text-sm font-semibold"><Upload className="mb-3 size-5 text-primary"/>{c.files}<input aria-label={c.files} type="file" multiple accept={FILE_TYPES.join(",")} className="mt-4 block w-full text-xs file:me-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-primary" onChange={e=>{const next=Array.from(e.target.files??[]);if(!validProjectFiles(next)){setError(c.fileError);e.target.value="";return;}setFiles(next);setError("");}}/></label>

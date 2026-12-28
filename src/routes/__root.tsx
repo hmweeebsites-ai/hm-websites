@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -14,6 +15,9 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { getAgencyConfig } from "@/lib/agency-public.functions";
+import { AgencyProvider } from "@/lib/agency-context";
+import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider } from "@/lib/i18n";
 
 function NotFoundComponent() {
@@ -77,7 +81,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  loader: ({context}) => context.queryClient.ensureQueryData({queryKey:["agency-public"],queryFn:()=>getAgencyConfig(),staleTime:30000}),
+  head: ({loaderData}) => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
@@ -100,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: loaderData?.settings.favicon || "/favicon.ico" },
     ],
   }),
   shellComponent: RootShell,
@@ -125,17 +130,21 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const initial = Route.useLoaderData();
+  const router = useRouter();
+  const privatePage = useRouterState({select:s=>s.location.pathname.startsWith("/admin")||s.location.pathname.startsWith("/auth")||s.location.pathname.startsWith("/reset-password")});
+  useEffect(()=>{const {data}=supabase.auth.onAuthStateChange(event=>{if(!["SIGNED_IN","SIGNED_OUT","USER_UPDATED"].includes(event))return;void router.invalidate();if(event!=="SIGNED_OUT")void queryClient.invalidateQueries();});return()=>data.subscription.unsubscribe();},[router,queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <LanguageProvider>
-      <Header />
-      <main className="pt-16">
+      <AgencyProvider initial={initial}><LanguageProvider>
+      {!privatePage && <Header />}
+      <main className={privatePage?"":"pt-16"}>
         <Outlet />
       </main>
-      <Footer />
-      </LanguageProvider>
+      {!privatePage && <Footer />}
+      </LanguageProvider></AgencyProvider>
     </QueryClientProvider>
   );
 }

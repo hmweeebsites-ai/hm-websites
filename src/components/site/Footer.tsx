@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { nav } from "./Header";
-import { contact, whatsappLink } from "@/lib/contact";
+import { useContact } from "@/lib/agency-context";
+import { whatsappLink } from "@/lib/contact";
 import { useLang } from "@/lib/i18n";
 
 export function Footer() {
   const { t } = useLang();
+  const contact=useContact();
   return (
     <footer className="bg-ink text-ink-foreground">
       <div className="mx-auto max-w-[1440px] px-6 py-20 md:px-10">
@@ -14,7 +16,7 @@ export function Footer() {
             {nav.map((n) => <Link key={n.to} to={n.to} className="link-line w-fit text-sm">{t.nav[n.key]}</Link>)}
           </nav>
           <div className="flex flex-col gap-3 text-sm">
-            <a className="link-line w-fit" href={whatsappLink()} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="link-line w-fit" href={whatsappLink(undefined,contact.whatsapp)} target="_blank" rel="noreferrer">WhatsApp</a>
             <a className="link-line w-fit" href={`mailto:${contact.email}`}>{contact.email}</a>
             {contact.instagram
               ? <a className="link-line w-fit" href={contact.instagram} target="_blank" rel="noreferrer">Instagram</a>

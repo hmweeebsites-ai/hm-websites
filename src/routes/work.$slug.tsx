@@ -1,11 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { getProject, projects, localize } from "@/lib/projects";
+import { configuredProjects, localize } from "@/lib/projects";
+import { getAgencyConfig } from "@/lib/agency-public.functions";
+import { useProjects } from "@/lib/agency-context";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/work/$slug")({
-  loader: ({ params }) => {
-    const project = getProject(params.slug);
+  loader: async ({ params,context }) => {
+    const config=await context.queryClient.ensureQueryData({queryKey:["agency-public"],queryFn:()=>getAgencyConfig(),staleTime:30000});
+    const project = configuredProjects(config).find(p=>p.slug===params.slug);
     if (!project) throw notFound();
     return project;
   },
@@ -26,9 +29,11 @@ export const Route = createFileRoute("/work/$slug")({
 
 function ProjectPage() {
   const { lang, t } = useLang();
-  const p = localize(Route.useLoaderData(), lang);
+  const projects=useProjects(lang);
+  const loaded=Route.useLoaderData();
+  const p = projects.find(p=>p.slug===loaded.slug)??localize(Route.useLoaderData(), lang);
   const i = projects.findIndex((x) => x.slug === p.slug);
-  const next = projects[(i + 1) % projects.length]!;
+  const next = projects[(i + 1) % projects.length]??p;
   return (
     <article className="mx-auto max-w-[1440px] px-6 py-16 md:px-10">
       <Link to="/work" className="eyebrow inline-flex items-center gap-2 text-muted-foreground hover:text-foreground">

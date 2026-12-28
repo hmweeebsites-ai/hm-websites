@@ -1,5 +1,8 @@
+import { getAgencyConfig } from "@/lib/agency-public.functions";
+import { agencySeoMeta } from "@/lib/agency";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { projects } from "@/lib/projects";
+import { useProjects } from "@/lib/agency-context";
+import { projects as defaultProjects } from "@/lib/projects";
 import { ProjectGrid } from "@/components/site/ProjectCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
 import { Services } from "@/components/site/Services";
@@ -10,7 +13,8 @@ import { Reveal } from "@/components/site/Reveal";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  loader: ({context})=>context.queryClient.ensureQueryData({queryKey:["agency-public"],queryFn:()=>getAgencyConfig(),staleTime:30000}),
+  head: ({loaderData}) => ({
     meta: [
       { title: "HM.websites — Professional Websites for Small Businesses" },
       { name: "description", content: "Beautiful, affordable websites for home businesses, startups and small brands. Professional websites from AED 130." },
@@ -18,15 +22,17 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Professional websites for home businesses and small brands, from AED 130." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...agencySeoMeta("/",loaderData),
     ],
   }),
   component: Index,
 });
 
 function Index() {
-  const { t } = useLang();
+  const { t,lang } = useLang();
+  const projects=useProjects(lang);
   const h = t.hero;
-  const [a, b, c] = [projects[4]!, projects[1]!, projects[5]!];
+  const [a, b, c] = [projects[4]??defaultProjects[4]!, projects[1]??defaultProjects[1]!, projects[5]??defaultProjects[5]!];
   return (
     <>
       <section className="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-[1440px] flex-col justify-between overflow-hidden px-6 pb-10 pt-16 md:px-10">

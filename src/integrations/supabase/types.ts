@@ -30,6 +30,25 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_invitations: {
+        Row: {
+          access_level: string
+          created_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_level: string
+          created_at?: string
+          email: string
+        }
+        Update: {
+          access_level?: string
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       agency_activity: {
         Row: {
           action: string
@@ -395,6 +414,10 @@ export type Database = {
         Returns: Json
       }
       agency_statistics: { Args: Record<PropertyKey, never>; Returns: Json }
+      apply_agency_invitation: {
+        Args: { target_email: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

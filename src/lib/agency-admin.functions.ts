@@ -1,0 +1,14 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { adminReadSchema,adminCommandSchema } from "./agency";
+export const getAdminData=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>adminReadSchema.parse(v)).handler(async({data,context})=>{const {adminData}=await import("./agency-admin.server");return adminData(context.supabase,data);});
+export const changeAdminData=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>adminCommandSchema.parse(v)).handler(async({data,context})=>{const {adminCommand}=await import("./agency-admin.server");return adminCommand(context.supabase,context.userId,data);});
+export const getAdminFiles=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>z.object({orderId:z.string().uuid().nullable(),mediaId:z.string().uuid().nullable()}).parse(v)).handler(async({data,context})=>{const {adminFile}=await import("./agency-admin.server");return adminFile(context.supabase,data.orderId,data.mediaId);});
+export const uploadAdminMedia=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>z.object({name:z.string().min(1).max(120),type:z.enum(["image/jpeg","image/png","image/webp","application/pdf","text/plain"]),base64:z.string().min(1).max(2796204).regex(/^[A-Za-z0-9+/]*={0,2}$/),folder:z.string().max(80),publish:z.boolean()}).parse(v)).handler(async({data,context})=>{
+ const {adminLevel}=await import("./agency-admin.server");const level=await adminLevel(context.supabase);if(level==="viewer")throw new Error("View-only access");
+ const {fileMatches}=await import("./package-order.server");const bytes=Buffer.from(data.base64,"base64");if(!bytes.length||bytes.length>2097152||!fileMatches(data.type,bytes)||data.publish&&!data.type.startsWith("image/"))throw new Error("Unsupported file");
+ const bucket=data.publish?"agency-website-images":"agency-private-media";const path=`${context.userId}/${crypto.randomUUID()}`;
+ const uploaded=await context.supabase.storage.from(bucket).upload(path,bytes,{contentType:data.type});if(uploaded.error)throw new Error("Upload failed");
+ const row=await context.supabase.from("agency_media").insert({name:data.name,path,bucket,mime_type:data.type,folder:data.folder}).select("id").single();if(row.error)throw new Error("Media record could not be saved");return {id:row.data.id,url:data.publish?`/api/public/media/${row.data.id}`:null};
+});

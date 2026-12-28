@@ -68,7 +68,7 @@ function PaymentStatusPage() {
             </dl>
             {v.status !== "paid" && <p className="mt-6 text-sm text-muted-foreground">{p.includes}</p>}
             <div className="mt-10 flex flex-wrap gap-4">
-              {canSubmitPaidOrder(v.status) && <a href={whatsappLink(v.whatsappText)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-foreground text-background`}>{p.sendWa}</a>}
+              {canSubmitPaidOrder(v.status) && <a href={whatsappLink(v.whatsappText,v.whatsappNumber)} target="_blank" rel="noopener noreferrer" className={`${btn} bg-foreground text-background`}>{p.sendWa}</a>}
               {v.canPay && <button onClick={() => pay.mutate()} disabled={pay.isPending || pay.isSuccess && !error} className={`${btn} bg-foreground text-background disabled:opacity-60`}>{pay.isPending ? p.starting : p.payNow}</button>}
               {v.status === "pending" && <button onClick={() => q.refetch()} disabled={q.isFetching} className={`${btn} border border-foreground`}>{p.check}</button>}
             </div>

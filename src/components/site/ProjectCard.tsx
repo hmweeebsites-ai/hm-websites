@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { localize, PROJECT_GROUPS, type Project, type ProjectGroup } from "@/lib/projects";
+import { useProjects } from "@/lib/agency-context";
+import { PROJECT_GROUPS, type Project, type ProjectGroup } from "@/lib/projects";
 import { useLang } from "@/lib/i18n";
 
 export function ProjectCard({ project: raw }: { project: Project; index?: number }) {
   const { lang, t } = useLang();
-  const project = localize(raw, lang);
+  const project = useProjects(lang).find(p=>p.slug===raw.slug)??raw;
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-500 ease-[var(--ease-lux)] hover:-translate-y-1 hover:shadow-xl">
       <a href={project.url} target="_blank" rel="noopener noreferrer" aria-label={`${t.work.visit}: ${project.name}`} className="block overflow-hidden">

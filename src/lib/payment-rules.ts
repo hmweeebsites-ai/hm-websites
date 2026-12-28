@@ -77,5 +77,5 @@ export type OrderInput = z.infer<typeof orderInputSchema>;
 
 export type PaymentView = {
   reference: string; status: PaymentStatus; amountAed: number; test: boolean; lang: "ar" | "en";
-  paidAt: string | null; transactionRef: string | null; canPay: boolean; whatsappText: string;
+  paidAt: string | null; transactionRef: string | null; canPay: boolean; whatsappText: string; whatsappNumber?: string;
 };

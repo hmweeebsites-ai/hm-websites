@@ -1,12 +1,13 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { buildPackageMessage } from "./order-message";
-import { packageTotals } from "./pricing";
+import { readAgencyConfig } from "./agency-public.server";
+import { applyCopy, currentPackageTotals } from "./agency";
 import { MAX_FILE_BYTES, type PackageOrder } from "./package-order";
 import { ar, en } from "./translations";
 import { orderReference } from "./payment-rules";
 import { availability, beginPayment } from "./payments.server";
 
-function fileMatches(type: string, bytes: Uint8Array) {
+export function fileMatches(type: string, bytes: Uint8Array) {
   if (type === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
   if (type === "image/png") return bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71;
   if (type === "image/webp") return Buffer.from(bytes.slice(0, 4)).toString() === "RIFF" && Buffer.from(bytes.slice(8, 12)).toString() === "WEBP";
@@ -17,6 +18,9 @@ function fileMatches(type: string, bytes: Uint8Array) {
 export async function preparePackageOrder(o: PackageOrder, origin: string) {
   const mode = availability(new URL(origin).hostname);
   if (!mode.enabled) return { error: "unavailable" } as const;
+  const config = await readAgencyConfig();
+  const selected = config.packages.find(p => p.id === o.packageId);
+  if (!selected) return { error: "unavailable" } as const;
   const bucket = supabaseAdmin.storage.from("project-materials"); const paths: string[] = []; const links: string[] = [];
   try {
     const decoded = o.files.map(f => ({ ...f, bytes: Buffer.from(f.base64, "base64") }));
@@ -30,11 +34,14 @@ export async function preparePackageOrder(o: PackageOrder, origin: string) {
       if (!signed.data?.signedUrl) throw new Error("File link failed");
       links.push(`${f.name}: ${signed.data.signedUrl}`);
     }
-    const totals = packageTotals(o.packageId);
-    const text = buildPackageMessage(o.lang === "ar" ? ar : en, o, links, mode.enabled ? `${origin}/payment/${o.id}` : undefined);
+    const totals = currentPackageTotals(selected);
+    const t=applyCopy(o.lang === "ar" ? ar : en, config.copy[o.lang]);
+    const packageName=o.lang==="ar"?selected.name_ar:selected.name_en;
+    if(packageName)t.packages.packageNames[o.packageId]=packageName;
+    const text = buildPackageMessage(t, o, links, mode.enabled ? `${origin}/payment/${o.id}` : undefined, totals).split("\n").filter(line=>line!==t.packages.noPaid).join("\n");
     const saved = await supabaseAdmin.from("payment_orders").insert({
       id: o.id, reference: orderReference(o.id), package_id: o.packageId,
-      customer_name: o.name, customer_phone: o.phone, project_details: o.details, materials_date: o.materialsDate,
+      customer_name: o.name, customer_phone: o.phone, customer_email: o.email || null, project_details: o.details, materials_date: o.materialsDate,
       material_paths: paths, monthly_aed: totals.monthly, site_type: o.packageId,
       business_name: o.name, order_message: text, lang: o.lang, services: [], admin_option: null,
       setup_total_aed: totals.setup, amount_fils: totals.firstPayment * 100, test_mode: mode.test,

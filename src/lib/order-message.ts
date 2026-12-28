@@ -36,10 +36,10 @@ export function buildOrderMessage(t: Dict, services: ServiceId[], admin: AdminId
   return lines.filter((l) => l !== false && l !== "" ? true : l === "").filter((l): l is string => typeof l === "string").join("\n");
 }
 
-export function buildPackageMessage(t: Dict, o: PackageOrder, links: string[], paymentLink?: string) {
-  const c = t.packages; const total = packageTotals(o.packageId);
+export function buildPackageMessage(t: Dict, o: PackageOrder, links: string[], paymentLink?: string, totals?: { setup: number; monthly: number; firstPayment: number }) {
+  const c = t.packages; const total = totals ?? packageTotals(o.packageId);
   return [`*${c.msgTitle}*`, `${c.reference}: ${orderReference(o.id)}`, `${c.summary}: ${c.packageNames[o.packageId]}`,
-    `${c.name}: ${o.name}`, `${c.phone}: ${o.phone}`, `${c.project}: ${o.details}`, `${c.materials}: ${o.materialsDate}`,
+    `${c.name}: ${o.name}`, `${c.phone}: ${o.phone}`, ...(o.email ? [`Email: ${o.email}`] : []), `${c.project}: ${o.details}`, `${c.materials}: ${o.materialsDate}`,
     `${c.setup}: AED ${total.setup}`, ...(total.monthly ? [`${c.monthly}: AED ${total.monthly}`] : []),
     `${c.total}: AED ${total.firstPayment}`, c.noPaid,
     ...[t.customize.agree, t.terms.cPricing, t.terms.cDeadline, t.terms.cDelay, t.terms.cPay].map(s => `✓ ${s}`),

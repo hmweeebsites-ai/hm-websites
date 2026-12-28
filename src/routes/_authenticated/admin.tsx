@@ -1,0 +1,4 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Workspace } from "@/components/admin/Workspace";
+export const Route=createFileRoute("/_authenticated/admin")({validateSearch:(s:Record<string,unknown>):{section?:string;q?:string;status?:string;phone?:string;page?:number;tests?:boolean}=>({...(typeof s["section"]==="string"?{section:s["section"]}:{}),...(typeof s["q"]==="string"?{q:s["q"]}:{}),...(typeof s["status"]==="string"?{status:s["status"]}:{}),...(typeof s["phone"]==="string"?{phone:s["phone"]}:{}),...(Number(s["page"])>0?{page:Number(s["page"])}:{}),...(s["tests"]===true?{tests:true}:{})}),head:()=>({meta:[{title:"Agency workspace | HM.websites"},{name:"robots",content:"noindex"}]}),component:Admin});
+function Admin(){const search=Route.useSearch();const navigate=Route.useNavigate();return <Workspace search={search} setSearch={s=>{void navigate({to:"/admin",search:s,replace:true});}}/>;}

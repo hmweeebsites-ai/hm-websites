@@ -1,3 +1,4 @@
+import type { AgencyConfig } from "./agency";
 import nuArt from "@/assets/work/nu-art.jpg";
 import eliite from "@/assets/work/eliite.jpg";
 import uniqueDose from "@/assets/work/unique-dose.jpg";
@@ -91,3 +92,14 @@ export const projectsAr: Record<string, { category: string; description: string;
 
 /** Project with category/description/overview in the requested language. */
 export const localize = (p: Project, lang: "en" | "ar"): Project => (lang === "ar" && projectsAr[p.slug] ? { ...p, ...projectsAr[p.slug] } : p);
+
+export function configuredProjects(config:AgencyConfig,lang:"ar"|"en"="en"):Project[]{
+ const bySlug=new Map(projects.map(p=>[p.slug,p]));
+ for(const [slug,v] of Object.entries(config.portfolio)){
+  if(v["enabled"]===false){bySlug.delete(slug);continue;}
+  const old=bySlug.get(slug);
+  const str=(key:string,fallback="")=>typeof v[key]==="string"?v[key]:fallback;
+  bySlug.set(slug,{slug,name:str("name",old?.name),url:str("url",old?.url),group:(str("group",old?.group??"other")) as Project["group"],image:str("image",old?.image),category:str("category",old?.category),description:str("description",old?.description),overview:str("overview",old?.overview)});
+ }
+ return [...bySlug.values()].map(p=>{const v=config.portfolio[p.slug];const ar=projectsAr[p.slug];return lang==="ar"?{...p,category:typeof v?.["category_ar"]==="string"?v["category_ar"]:ar?.category??p.category,description:typeof v?.["description_ar"]==="string"?v["description_ar"]:ar?.description??p.description,overview:typeof v?.["overview_ar"]==="string"?v["overview_ar"]:ar?.overview??p.overview}:p;});
+}

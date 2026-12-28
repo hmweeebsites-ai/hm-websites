@@ -8,6 +8,7 @@ export function validProjectFiles(files: { size: number; type: string }[]) {
 export const packageOrderSchema = z.object({
   id: z.string().uuid(), packageId: z.enum(PACKAGES.map(p => p.id) as [PackageId, ...PackageId[]]),
   lang: z.enum(["ar", "en"]), name: z.string().trim().min(1).max(120),
+  email: z.union([z.literal(""), z.string().email().max(254)]).optional(),
   phone: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/), details: z.string().trim().min(1).max(2000),
   materialsDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d => {
     const date = new Date(`${d}T00:00:00Z`);
