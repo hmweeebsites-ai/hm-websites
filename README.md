@@ -4,7 +4,7 @@
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://hm-websites.lovable.app
+**Live app**: https://enduroaee.com/
 
 ## Build with Lovable
 
