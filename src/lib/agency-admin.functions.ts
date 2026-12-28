@@ -17,8 +17,8 @@ export const uploadAdminMedia=createServerFn({method:"POST"}).middleware([requir
 /** Ziina connection status for the dashboard. Never returns a token or secret. */
 export const getPaymentSettings=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
  const host=new URL(getRequest().url).hostname;let level;
- try{const {adminLevel}=await import("./agency-admin.server");level=await adminLevel(context.supabase);}catch{return {error:"access" as const};}
- try{const {paymentSettings}=await import("./payments.server");return {settings:await paymentSettings(host,level==="admin")};}catch(e){console.error("[payments] dashboard settings unavailable",e instanceof Error?e.message:"unknown");return {error:"storage" as const};}
+ try{const {adminLevel}=await import("./agency-admin.server");level=await adminLevel(context.supabase);}catch(e){const ref=e instanceof Error?/\((access\/[A-Za-z0-9]{1,10})\)$/.exec(e.message)?.[1]:undefined;return ref?{error:"storage" as const,ref}:{error:"access" as const};}
+ try{const {paymentSettings}=await import("./payments.server");return {settings:await paymentSettings(host,level==="admin")};}catch(e){const ref=e instanceof Error&&/^(config|payments|save)\/[A-Za-z0-9]{1,10}$/.test(e.message)?e.message:"server/unknown";console.error("[payments] dashboard settings unavailable",ref);return {error:"storage" as const,ref};}
 });
 /** Full administrators only. The live switch is refused on the server until every requirement is met. */
 export const changePaymentSwitch=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(v=>z.object({name:z.enum(["enabled","live"]),on:z.boolean()}).parse(v)).handler(async({data,context})=>{const {adminLevel}=await import("./agency-admin.server");if(await adminLevel(context.supabase)!=="admin")throw new Error("Full administrator access required");const {setPaymentSwitch}=await import("./payments.server");return setPaymentSwitch(context.userId,data.name,data.on);});

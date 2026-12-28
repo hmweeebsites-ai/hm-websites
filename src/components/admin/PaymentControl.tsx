@@ -9,8 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
 type Copy = ReturnType<typeof useLang>["t"]["admin"];
+/** A settings read the server answered with a named failure. Thrown so the page retries by itself and keeps what it already shows. */
+class SettingsFailure extends Error { constructor(readonly kind: "access" | "storage", readonly ref?: string) { super(kind); } }
 /** Turns a failed request into the specific reason shown to the administrator. */
 function failureText(c: Copy, e: unknown) {
+  if (e instanceof SettingsFailure) return e.kind === "access" ? c.errAccess : c.errStorage;
   const m = e instanceof Error ? e.message : "";
   if (/unauthorized/i.test(m)) return c.errSession;
   if (/administrator access|view-only/i.test(m)) return c.errAccess;
@@ -26,18 +29,23 @@ export function PaymentControl({ editable }: { editable: boolean }) {
   const read = useServerFn(getPaymentSettings);
   const change = useServerFn(changePaymentSwitch);
   const test = useServerFn(testZiinaConnection);
-  const q = useQuery({ queryKey: ["agency-admin", "payment-settings"], queryFn: () => read() });
+  const q = useQuery({
+    queryKey: ["agency-admin", "payment-settings"],
+    queryFn: async () => { const r = await read(); if ("error" in r) throw new SettingsFailure(r.error, "ref" in r ? r.ref : undefined); return r.settings; },
+    retry: (n, e) => n < 3 && !(e instanceof SettingsFailure && e.kind === "access"),
+  });
+  const withRef = (text: string, ref?: string) => (ref ? `${text} (${c.codeLabel} ${ref})` : text);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["agency-admin"] }); void qc.invalidateQueries({ queryKey: ["payment-availability"] }); };
   const flip = useMutation({
     mutationFn: (v: { name: "enabled" | "live"; on: boolean }) => change({ data: v }),
-    onSuccess: (r) => { if ("error" in r) toast.error(r.error === "storage" ? c.errStorage : c.liveRefused); else toast.success(c.saved); refresh(); },
+    onSuccess: (r) => { if ("error" in r) toast.error(r.error === "storage" ? withRef(c.errStorage, r.ref) : c.liveRefused, { duration: 12000 }); else toast.success(c.saved); refresh(); },
     onError: (e) => toast.error(failureText(c, e)),
   });
   const connection = useMutation({
     mutationFn: () => test(),
     onSuccess: (r) => {
       if (r.ok) toast.success(c.connectionOk);
-      else toast.error(`${{ ok: c.connectionFailed, token_missing: c.connNoToken, rejected: c.connRejected, ziina_error: c.connZiinaError, timeout: c.connTimeout, unreachable: c.connUnreachable, storage: c.errStorage }[r.reason]}${r.status ? ` (${c.codeLabel} ${r.status})` : ""}`, { duration: 12000 });
+      else toast.error(`${{ ok: c.connectionFailed, token_missing: c.connNoToken, rejected: c.connRejected, ziina_error: c.connZiinaError, timeout: c.connTimeout, unreachable: c.connUnreachable, storage: c.errStorage }[r.reason]}${r.status ? ` (${c.codeLabel} ${r.status})` : r.ref ? ` (${c.codeLabel} ${r.ref})` : ""}`, { duration: 12000 });
       refresh();
     },
     onError: (e) => toast.error(failureText(c, e)),
@@ -48,8 +56,8 @@ export function PaymentControl({ editable }: { editable: boolean }) {
     onSuccess: (r) => { if ("redirectUrl" in r && r.redirectUrl.startsWith("https://")) window.location.assign(r.redirectUrl); else toast.error(c.testPayFailed, { duration: 12000 }); },
     onError: (e) => toast.error(failureText(c, e)),
   });
-  const s = q.data && "settings" in q.data ? q.data.settings : undefined;
-  const loadError = q.isError ? failureText(c, q.error) : q.data && "error" in q.data ? (q.data.error === "access" ? c.errAccess : c.errStorage) : c.errServer;
+  const s = q.data;
+  const loadError = withRef(failureText(c, q.error), q.error instanceof SettingsFailure ? q.error.ref : undefined);
   const row = "flex items-start justify-between gap-4";
   return <section aria-label={c.paymentSettings} className="h-fit rounded-2xl border border-border/70 bg-package-surface p-6 md:p-8">
     <CreditCard className="size-6 text-primary" />
@@ -58,6 +66,7 @@ export function PaymentControl({ editable }: { editable: boolean }) {
       <p className="font-semibold text-destructive">{loadError}</p>
       <Button type="button" variant="outline" size="sm" className="mt-4 rounded-full" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={q.isFetching ? "animate-spin" : ""} />{q.isFetching ? c.loading : c.retry}</Button>
     </div> : <>
+      {q.isError && <p role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">{c.staleSettings}<Button type="button" variant="outline" size="sm" className="rounded-full" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={q.isFetching ? "animate-spin" : ""} />{c.retry}</Button></p>}
       <dl className="mt-6 space-y-3 text-sm">
         <div className={row}><dt className="text-muted-foreground">{c.statusLabel}</dt><dd data-testid="ziina-status" className="text-end font-semibold">{!s.checks.token ? c.tokenMissing : s.connection === "ok" ? c.connected : s.connection === "failed" ? c.notConnected : c.untested}</dd></div>
         <div className={row}><dt className="text-muted-foreground">{c.modeLabel}</dt><dd data-testid="ziina-mode" className="text-end font-semibold text-primary">{!s.enabled ? c.ziinaOff : s.live ? c.modeLive : c.test}</dd></div>

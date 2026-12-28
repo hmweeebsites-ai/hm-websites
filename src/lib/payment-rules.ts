@@ -91,3 +91,16 @@ export type PaymentView = {
   reference: string; status: PaymentStatus; amountAed: number; test: boolean; lang: "ar" | "en";
   paidAt: string | null; transactionRef: string | null; canPay: boolean; whatsappText: string; whatsappNumber?: string;
 };
+
+/** Runs a backend request again when it fails, so one brief hiccup never surfaces as a settings error. */
+export async function retryRead<T extends { error: unknown }>(run: () => PromiseLike<T>, waits: number[] = [250, 700]): Promise<T> {
+  let r = await run();
+  for (const ms of waits) {
+    if (!r.error) break;
+    await new Promise((done) => setTimeout(done, ms));
+    r = await run();
+  }
+  return r;
+}
+/** Short, secret-free reference for a failed settings request: which step failed and the database's own code. */
+export const failureRef = (step: "config" | "payments" | "save" | "access", code: string | null | undefined) => `${step}/${/^[A-Za-z0-9]{1,10}$/.test(code ?? "") ? code : "network"}`;

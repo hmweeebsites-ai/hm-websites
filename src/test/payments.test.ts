@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { createHmac } from "crypto";
-import { canSubmitPaidOrder, liveRequirements, mapZiinaStatus, missingForLive, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode } from "@/lib/payment-rules";
+import { canSubmitPaidOrder, liveRequirements, mapZiinaStatus, missingForLive, nextPaymentStatus, orderAmountFils, orderInputSchema, paymentMode, retryRead, failureRef } from "@/lib/payment-rules";
 import { verifySignature } from "@/lib/ziina.server";
 
 const order = { payment_status: "pending", amount_fils: 13000, ziina_payment_intent_id: "pi_1" };
@@ -119,5 +119,29 @@ describe("Ziina connection check", () => {
     const { checkConnection } = await import("@/lib/ziina.server");
     expect(await checkConnection(null)).toEqual({ ok: false, reason: "token_missing", status: null });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("payment settings reads", () => {
+  it("retries a brief backend failure instead of reporting it", async () => {
+    const answers = [{ error: { code: "" }, data: null }, { error: null, data: ["row"] }];
+    const run = vi.fn(async () => answers.shift()!);
+    expect(await retryRead(run, [0, 0])).toEqual({ error: null, data: ["row"] });
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+  it("reports a failure that persists, after trying again", async () => {
+    const run = vi.fn(async () => ({ error: { code: "42501" }, data: null }));
+    expect((await retryRead(run, [0, 0])).error).toEqual({ code: "42501" });
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+  it("does not repeat a request that worked", async () => {
+    const run = vi.fn(async () => ({ error: null }));
+    await retryRead(run, [0, 0]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+  it("names the failed step without leaking any detail", () => {
+    expect(failureRef("config", "42501")).toBe("config/42501");
+    expect(failureRef("save", "")).toBe("save/network");
+    expect(failureRef("payments", "secret token sk_live_123")).toBe("payments/network");
   });
 });

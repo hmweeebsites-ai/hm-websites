@@ -1,8 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database,Json } from "@/integrations/supabase/types";
 import { canEditAgency,canManageAdmins,type AccessLevel,type AdminRead,type AdminCommand } from "./agency";
+import { failureRef,retryRead } from "./payment-rules";
 type Client=SupabaseClient<Database>;
-export async function adminLevel(client:Client):Promise<AccessLevel>{const {data,error}=await client.rpc("agency_access");if(error||!["admin","editor","viewer"].includes(data))throw new Error("Administrator access required");return data as AccessLevel;}
+export async function adminLevel(client:Client):Promise<AccessLevel>{const {data,error}=await retryRead(()=>client.rpc("agency_access"));
+ // A backend hiccup is not a refusal: only a real answer without a role means "no access".
+ if(error){console.error("[admin] access check failed",error.code,error.message);throw new Error(`Access check unavailable (${failureRef("access",error.code)})`);}
+ if(!["admin","editor","viewer"].includes(data))throw new Error("Administrator access required");return data as AccessLevel;}
 const assertResult=(r:{error:unknown})=>{if(r.error)throw new Error("Could not save the change");};
 export async function adminData(client:Client,input:AdminRead){
  const access=await adminLevel(client);const start=input.page*25;const end=start+24;let rows:Record<string,Json>[]=[];let count=0;
