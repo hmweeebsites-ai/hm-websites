@@ -1,0 +1,1 @@
+alter policy content_public on public.site_content using (key in ('copy.en','copy.ar','settings','portfolio'));

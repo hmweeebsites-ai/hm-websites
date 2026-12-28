@@ -57,6 +57,13 @@
       "when": 1798438640936,
       "tag": "0007_apply_verified_admin_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798439528600,
+      "tag": "0008_limit_public_site_content_keys",
+      "breakpoints": true
     }
   ]
 }
