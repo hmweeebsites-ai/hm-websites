@@ -22,10 +22,11 @@
 - [ ] Waiting on owner: complete a no-money Ziina test payment so the last two go-live checks turn green.
 
 # Ziina section error (Dec 28)
-- [ ] Find why the dashboard Ziina card showed the generic error; show the specific cause in Arabic/English, add retry.
+- [x] Token verified with Ziina; section works in preview and on the live site; original failure not reproducible (cause unknown).
+- [x] Section now shows the specific reason in Arabic/English with Retry; connection test names rejected token, timeout, outage.
 
 # Interactive Digital Menu + portfolio update (Dec 28 brief)
-- [ ] Add "Interactive Digital Menu / المنيو التفاعلي" service using the existing QR Menu (AED 70) and QR Menu + Online Ordering (AED 150 + AED 20 monthly) packages; no new prices.
-- [ ] Add nine projects with real screenshots (pending image if a site is unreachable) and live-site buttons.
-- [ ] Dashboard: add, edit, remove, reorder portfolio projects and update images, names, descriptions, links.
-- [ ] Test new sections in Arabic and English; leave payments and Ziina settings untouched.
+- [x] "Interactive Digital Menu / المنيو التفاعلي" section using the saved QR Menu and QR Menu + Online Ordering prices.
+- [x] Nine projects added with real screenshots and live-site buttons (22 total).
+- [x] Dashboard: reorder, edit, remove and add portfolio projects.
+- [x] Checked in Arabic, English and on a phone; payments and Ziina settings untouched.
