@@ -30,15 +30,19 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Portfolio projects live only in `src/lib/projects.ts`, contact details only in `src/lib/contact.ts` — every page reads from these so edits happen in one place.
+- Portfolio defaults live in `src/lib/projects.ts`, contact defaults in `src/lib/contact.ts`; saved Cloud overrides are applied through `agency-context.tsx` and `configuredProjects`, never duplicated in pages. Why: one public configuration path for admin edits.
 - Project images are real screenshots of the live sites in `src/assets/work/`; never replace with fabricated mockups.
 
-- Site copy lives in `src/lib/translations.ts` (en/ar, same shape); `src/lib/i18n.tsx` provides language + RTL. Why: one place for bilingual text.
-- All prices live in `src/lib/pricing.ts` (`packageTotals` for current packages; `calcTotals` only for legacy orders); WhatsApp order text is built in `src/lib/order-message.ts`. Why: one place for price changes.
+- Site copy defaults live in `src/lib/translations.ts` (en/ar, same shape); `src/lib/i18n.tsx` applies validated Cloud overrides and language + RTL. Why: bilingual admin edits preserve formatting functions.
+- Approved package defaults live in `src/lib/pricing.ts`; `agency_packages` supplies current enabled prices to public cards and server checkout via `currentPackageTotals`; saved order amounts never change with catalog edits. `calcTotals` supports legacy orders only; WhatsApp text is in `order-message.ts`. Why: no client-trusted prices or repricing of old orders.
 
 - Client website order-reception requirements are validated in `src/lib/order-delivery.ts` and included by `buildOrderMessage`; the customization request always goes to the agency WhatsApp, not the selected client destination. Why: future website requirements must not redirect the agency intake.
 
-- Ziina payments: API calls live only in `src/lib/ziina.server.ts`, order/payment state in `src/lib/payments.server.ts`, pure rules in `src/lib/payment-rules.ts`; an order becomes paid only from a status re-read from Ziina's API (webhook and return page both re-read), amounts come from `packageTotals` for new packages, with previously saved legacy amounts preserved. Why: the browser and webhook payloads are never trusted for money.
+- Ziina payments: API calls live only in `src/lib/ziina.server.ts`, order/payment state in `src/lib/payments.server.ts`, pure rules in `src/lib/payment-rules.ts`; an order becomes paid only from a status re-read from Ziina's API (webhook and return page both re-read), amounts come from the validated saved package catalog for new packages, with previously saved legacy amounts preserved. Why: the browser and webhook payloads are never trusted for money.
 - Payments are off without `ZIINA_API_TOKEN`, test-only on preview hosts until `ZIINA_LIVE_MODE` is exactly `true`. Why: live charging must be an explicit switch after an end-to-end test.
 
-- Package intake uses `package-order.functions.ts` and `package-order.server.ts`; customer files go to private Cloud storage with limited signed links in the agency WhatsApp handoff. Why: keep files private and server-validated without an HM admin area.
+- Package intake uses `package-order.functions.ts` and `package-order.server.ts`; customer files go to private Cloud storage with limited signed links in the agency WhatsApp handoff. Why: keep files private and server-validated with short-lived administrator downloads.
+
+- Administration lives in `src/components/admin`, `src/routes/_authenticated/admin.tsx` and `agency-admin.*`; every server operation validates the session and Cloud `agency_access`, with full/admin, editor and viewer boundaries. Why: route visibility alone never protects private customer data.
+- Public `site_content` stores only published copy, settings and portfolio; private customer files remain in private buckets, and only explicitly published image records qualify for `/api/public/media/$id`. Why: public config and customer information have different access rules.
+- Agency reports aggregate in SQL, paginate records and exclude test payments from revenue; subscription dates are recorded only from verified live payment. Why: growing data and no simulated business figures.

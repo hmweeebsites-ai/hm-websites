@@ -8,9 +8,10 @@
 - [ ] Waiting on owner: finish the prior no-money Ziina test before live activation.
 
 # Professional agency dashboard
-- [ ] Add admin-only access, permissions and audit logging; first owner is hm.weeebsites@gmail.com.
-- [ ] Add persisted order management, customer histories, payment verification, subscriptions and real aggregate reports.
-- [ ] Add the five editable packages, bilingual content, portfolio/contact settings and private media management.
-- [ ] Connect public website and checkout to approved saved configuration without changing old order amounts.
-- [ ] Verify customer-to-admin flow, exports, access restrictions and bilingual mobile layouts.
-- [ ] Provision authorized first administrator hm.weeebsites@gmail.com securely.
+- [x] Add admin-only access, permissions and audit logging; first owner is hm.weeebsites@gmail.com.
+- [x] Add persisted order management, customer histories, payment verification, subscriptions and real aggregate reports.
+- [x] Add the five editable packages, bilingual content, portfolio/contact settings and private media management.
+- [x] Connect public website and checkout to approved saved configuration without changing old order amounts.
+- [x] Verify customer-to-admin flow, exports, access restrictions and bilingual mobile layouts.
+- [x] Reserve full administrator access for verified hm.weeebsites@gmail.com; Google/Lovable and confirmed email sign-in available.
+- [ ] Waiting on owner: sign in at /auth with hm.weeebsites@gmail.com to activate the reserved administrator account.
