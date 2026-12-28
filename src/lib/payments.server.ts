@@ -27,14 +27,15 @@ const setConfig = async (key: string, value: string) => {
 const switches = (cfg: Config) => ({ enabled: cfg["ziina_enabled"]?.value !== "false", live: cfg["ziina_live"]?.value === "true" });
 
 /** Whether checkout is offered to this visitor. If the switches cannot be read, checkout stays closed. */
-export async function availability(hostname: string) {
+export async function availability(hostname: string): Promise<{ enabled: boolean; test: boolean; unreadable?: true }> {
   const c = ziinaConfig();
   if (!c.token) return paymentMode({ hasToken: false, live: false, hostname });
   try {
     return paymentMode({ hasToken: true, ...switches(await readConfig()), hostname });
   } catch (e) {
     console.error("[payments] could not read payment switches", e);
-    return { enabled: false, test: true };
+    // Tells the order page this is a failed read, not a decision to keep payments off.
+    return { enabled: false, test: true, unreadable: true };
   }
 }
 
