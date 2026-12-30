@@ -46,3 +46,5 @@ use the editor.
 - Administration lives in `src/components/admin`, `src/routes/_authenticated/admin.tsx` and `agency-admin.*`; every server operation validates the session and Cloud `agency_access`, with full/admin, editor and viewer boundaries. Why: route visibility alone never protects private customer data.
 - Public `site_content` stores only published copy, settings and portfolio; private customer files remain in private buckets, and only explicitly published image records qualify for `/api/public/media/$id`. Why: public config and customer information have different access rules.
 - Agency reports aggregate in SQL, paginate records and exclude test payments from revenue; subscription dates are recorded only from verified live payment. Why: growing data and no simulated business figures.
+
+- `readAgencyConfig` never throws: a failed or slow backend read returns `defaultAgencyConfig` from `src/data/agency-config.ts`. Why: public pages must render without the backend.

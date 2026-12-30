@@ -1,4 +1,4 @@
-import { describe,it,expect } from "vitest";
+import { describe,it,expect,vi } from "vitest";
 import { canEditAgency,canManageAdmins,adminCommandSchema,packageEditSchema,currentPackageTotals,applyCopy,copyOverridesSchema,subscriptionState,rowsCsv } from "@/lib/agency";
 import { en } from "@/lib/translations";
 describe("agency permissions",()=>{
@@ -46,4 +46,26 @@ describe("portfolio order and removal", () => {
     expect(urls).toMatchObject({ "Acai Bowl Atelier": "https://acai-bowl-atelier.lovable.app", "Hama Bowl & Bloom": "https://hama-bowl-and-bloom.lovable.app", Hergo: "https://hergo.online", CaseBlock: "https://caseblock.lovable.app", "JA Chocolicious": "https://jachocolicious.com", ALDR3: "https://aldr3.ae", "Strawberry Boutique": "https://strawberry-boutique.lovable.app", "Sawsan Accessories": "https://sawsan-accessories.lovable.app", "Dessert UAE": "https://dessert-uae.lovable.app" });
     expect(projects).toHaveLength(22);
   });
+});
+
+describe("public configuration without a backend", () => {
+  it("falls back to the built-in configuration instead of failing", async () => {
+    const { readAgencyConfig } = await import("@/lib/agency-public.server");
+    const { defaultAgencyConfig } = await import("@/data/agency-config");
+    const saved = { url: process.env["SUPABASE_URL"], key: process.env["SUPABASE_PUBLISHABLE_KEY"] };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const offline = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    try {
+      process.env["SUPABASE_URL"] = "http://backend.invalid";
+      process.env["SUPABASE_PUBLISHABLE_KEY"] = "sb_publishable_unreachable";
+      expect(await readAgencyConfig()).toEqual(defaultAgencyConfig);
+      delete process.env["SUPABASE_URL"];
+      expect(await readAgencyConfig()).toEqual(defaultAgencyConfig);
+      expect(defaultAgencyConfig.packages.map((p) => p.setup_aed)).toEqual([130, 210, 310, 70, 150]);
+    } finally {
+      quiet.mockRestore(); offline.mockRestore();
+      if (saved.url) process.env["SUPABASE_URL"] = saved.url; else delete process.env["SUPABASE_URL"];
+      if (saved.key) process.env["SUPABASE_PUBLISHABLE_KEY"] = saved.key; else delete process.env["SUPABASE_PUBLISHABLE_KEY"];
+    }
+  }, 20000);
 });
