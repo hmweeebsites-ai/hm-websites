@@ -30,3 +30,5 @@
 - [x] Nine projects added with real screenshots and live-site buttons (22 total).
 - [x] Dashboard: reorder, edit, remove and add portfolio projects.
 - [x] Checked in Arabic, English and on a phone; payments and Ziina settings untouched.
+
+- [ ] Server password (SERVER_ACCESS_SECRET): let checkout, order files and Ziina confirmations work on a host without the service role key; owner must set the same value on both hosts.

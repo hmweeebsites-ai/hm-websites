@@ -1,5 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { publicClient } from "./backend.server";
 import { defaultAgencyConfig } from "@/data/agency-config";
 import { retryRead } from "./payment-rules";
 import { copyOverridesSchema, type AgencyConfig, type AgencyPackage } from "./agency";
@@ -7,9 +6,8 @@ import { copyOverridesSchema, type AgencyConfig, type AgencyPackage } from "./ag
 const READ_LIMIT_MS=4000;
 
 async function readSaved():Promise<AgencyConfig>{
- const url=process.env["SUPABASE_URL"],key=process.env["SUPABASE_PUBLISHABLE_KEY"];
- if(!url||!key)throw new Error("backend not configured");
- const client=createClient<Database>(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>{const headers=new Headers(init?.headers);if(key.startsWith("sb_")&&headers.get("Authorization")===`Bearer ${key}`)headers.delete("Authorization");headers.set("apikey",key);return fetch(input,{...init,headers});}}});
+ const client=publicClient();
+ if(!client)throw new Error("backend not configured");
  const [packages,content]=await Promise.all([retryRead(()=>client.from("agency_packages").select("*").eq("enabled",true)),retryRead(()=>client.from("site_content").select("key,value").in("key",["copy.en","copy.ar","settings","portfolio"]))]);
  if(packages.error||content.error)throw new Error("saved configuration unreadable");
  const values=Object.fromEntries((content.data??[]).map(r=>[r.key,r.value]));

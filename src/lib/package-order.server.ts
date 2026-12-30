@@ -1,4 +1,4 @@
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { serviceClient } from "./backend.server";
 import { buildPackageMessage } from "./order-message";
 import { readAgencyConfig } from "./agency-public.server";
 import { applyCopy, currentPackageTotals } from "./agency";
@@ -17,11 +17,13 @@ export function fileMatches(type: string, bytes: Uint8Array) {
 /** Public intake: validates limited files, keeps them private and only returns this submitted order's handoff. */
 export async function preparePackageOrder(o: PackageOrder, origin: string) {
   const mode = await availability(new URL(origin).hostname);
-  if (!mode.enabled) return { error: "unavailable" } as const;
+  const db = serviceClient();
+  // Customers are not signed in: without the service key this host cannot accept orders.
+  if (!mode.enabled || !db) return { error: "unavailable" } as const;
   const config = await readAgencyConfig();
   const selected = config.packages.find(p => p.id === o.packageId);
   if (!selected) return { error: "unavailable" } as const;
-  const bucket = supabaseAdmin.storage.from("project-materials"); const paths: string[] = []; const links: string[] = [];
+  const bucket = db.storage.from("project-materials"); const paths: string[] = []; const links: string[] = [];
   try {
     const decoded = o.files.map(f => ({ ...f, bytes: Buffer.from(f.base64, "base64") }));
     if (decoded.some(f => !f.bytes.length || f.bytes.length > MAX_FILE_BYTES || !fileMatches(f.type, f.bytes))) return { error: "files" } as const;
@@ -39,7 +41,7 @@ export async function preparePackageOrder(o: PackageOrder, origin: string) {
     const packageName=o.lang==="ar"?selected.name_ar:selected.name_en;
     if(packageName)t.packages.packageNames[o.packageId]=packageName;
     const text = buildPackageMessage(t, o, links, mode.enabled ? `${origin}/payment/${o.id}` : undefined, totals).split("\n").filter(line=>line!==t.packages.noPaid).join("\n");
-    const saved = await supabaseAdmin.from("payment_orders").insert({
+    const saved = await db.from("payment_orders").insert({
       id: o.id, reference: orderReference(o.id), package_id: o.packageId,
       customer_name: o.name, customer_phone: o.phone, customer_email: o.email || null, project_details: o.details, materials_date: o.materialsDate,
       material_paths: paths, monthly_aed: totals.monthly, site_type: o.packageId,

@@ -145,3 +145,23 @@ describe("payment settings reads", () => {
     expect(failureRef("payments", "secret token sk_live_123")).toBe("payments/network");
   });
 });
+
+describe("host without the service role key", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const bare = () => { vi.stubEnv("SUPABASE_URL", "https://backend.invalid"); vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_x"); vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", ""); vi.stubEnv("ZIINA_API_TOKEN", "t"); };
+  it("keeps checkout closed instead of throwing when there is no key and no server password", async () => {
+    bare(); vi.stubEnv("SERVER_ACCESS_SECRET", "");
+    const { serviceClient } = await import("@/lib/backend.server");
+    const { availability, beginPayment } = await import("@/lib/payments.server");
+    expect(serviceClient()).toBeNull();
+    expect(await availability("hm-websites.lovable.app")).toEqual({ enabled: false, test: true });
+    expect(await beginPayment("0d98d127-0000-4000-8000-000000000000", "https://x", "x")).toEqual({ error: "unavailable" });
+  });
+  it("ignores a server password that is too short to be safe, and accepts a long one", async () => {
+    bare(); vi.stubEnv("SERVER_ACCESS_SECRET", "short-password");
+    const { serviceClient } = await import("@/lib/backend.server");
+    expect(serviceClient()).toBeNull();
+    vi.stubEnv("SERVER_ACCESS_SECRET", "x".repeat(32));
+    expect(serviceClient()).not.toBeNull();
+  });
+});

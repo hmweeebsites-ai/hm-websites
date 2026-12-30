@@ -319,6 +319,25 @@ export type Database = {
         }
         Relationships: []
       }
+      server_access: {
+        Row: {
+          id: boolean
+          secret_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          secret_hash: string
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          secret_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_content: {
         Row: {
           key: string
@@ -425,6 +444,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_trusted_server: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin"
