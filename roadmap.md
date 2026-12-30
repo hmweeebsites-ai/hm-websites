@@ -31,4 +31,5 @@
 - [x] Dashboard: reorder, edit, remove and add portfolio projects.
 - [x] Checked in Arabic, English and on a phone; payments and Ziina settings untouched.
 
-- [ ] Server password (SERVER_ACCESS_SECRET): let checkout, order files and Ziina confirmations work on a host without the service role key; owner must set the same value on both hosts.
+- [x] Server password (SERVER_ACCESS_SECRET): let checkout, order files and Ziina confirmations work on a host without the service role key; owner must set the same value on both hosts.
+- [ ] Waiting on owner: set SERVER_ACCESS_SECRET (same value) on the Cloudflare host; not verifiable from here.
