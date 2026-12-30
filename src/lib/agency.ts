@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { PACKAGES, type PackageId } from "./pricing";
 import { en, type Dict } from "./translations";
+/** The only account allowed into the dashboard; the database enforces it in `agency_access()`. */
+export const OWNER_EMAIL="hm.weeebsites@gmail.com";
 export type AccessLevel = "admin" | "editor" | "viewer";
 export const canEditAgency = (level: AccessLevel) => level !== "viewer";
 export const canManageAdmins = (level: AccessLevel) => level === "admin";
@@ -39,7 +41,6 @@ export const adminCommandSchema=z.discriminatedUnion("action",[
  z.object({action:z.literal("portfolio"),slug:z.string().regex(/^[a-z0-9-]{1,80}$/),value:z.object({name:z.string().min(1).max(100),url:z.string().url().refine(v=>new URL(v).protocol==="https:"),group:z.enum(["store","business","menu","other"]),category:z.string().max(100),description:z.string().max(1000),overview:z.string().max(2000),category_ar:z.string().max(100),description_ar:z.string().max(1000),overview_ar:z.string().max(2000),image:z.string().max(300).refine(v=>v.startsWith("/")&&!v.startsWith("//")||v.startsWith("https://")),enabled:z.boolean()})}),
  z.object({action:z.literal("subscription"),id:z.string().uuid(),renewal:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),expires:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),notes:z.string().max(2000)}),
  z.object({action:z.literal("verify"),id:z.string().uuid()}),
- z.object({action:z.literal("access"),email:z.string().email().transform(v=>v.toLowerCase()),level:z.enum(["admin","editor","viewer","revoke"])}),
  z.object({action:z.literal("orderFileDelete"),id:z.string().uuid()}),
  z.object({action:z.literal("fileDelete"),id:z.string().uuid()}),
  z.object({action:z.literal("fileFolder"),id:z.string().uuid(),folder:z.string().max(80)})

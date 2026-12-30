@@ -4,6 +4,7 @@ import { en } from "@/lib/translations";
 describe("agency permissions",()=>{
  it("viewers cannot edit",()=>expect(canEditAgency("viewer")).toBe(false));
  it.each(["editor","admin"] as const)("%s can edit orders and content",level=>expect(canEditAgency(level)).toBe(true));
+ it("no command can invite, add or change administrators",()=>{for(const level of ["admin","editor","viewer","revoke"])expect(adminCommandSchema.safeParse({action:"access",email:"someone@example.com",level}).success).toBe(false);});
  it("only full administrators manage access",()=>{expect(canManageAdmins("admin")).toBe(true);expect(canManageAdmins("editor")).toBe(false);expect(canManageAdmins("viewer")).toBe(false);});
  it("order updates cannot mark an unverified payment paid",()=>{const v=adminCommandSchema.parse({action:"order",id:"3fa85f64-5717-4562-b3fc-2c963f66afa6",status:"new",notes:"",payment_status:"paid",amount_fils:1});expect(v).not.toHaveProperty("payment_status");expect(v).not.toHaveProperty("amount_fils");});
 });

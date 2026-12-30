@@ -51,16 +51,6 @@ export async function adminCommand(client:Client,userId:string,command:AdminComm
    const r=await client.from("site_content").upsert({key:"portfolio",value,updated_at:new Date().toISOString()});assertResult(r);break;}
   case "subscription":{const r=await client.from("agency_subscriptions").update({renewal_due_on:command.renewal,expires_on:command.expires,notes:command.notes}).eq("order_id",command.id).select("order_id").single();assertResult(r);break;}
   case "verify":{const r=await client.from("payment_orders").select("ziina_payment_intent_id").eq("id",command.id).single();assertResult(r);if(!r.data?.ziina_payment_intent_id)throw new Error("No Ziina transaction to verify");const {syncByIntentId}=await import("./payments.server");await syncByIntentId(r.data.ziina_payment_intent_id);break;}
-  case "access":{
-   if(!canManageAdmins(level))throw new Error("Full administrator access required");
-   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-   // Owner cannot revoke their own account, preventing accidental lockout.
-   const current=await client.auth.getUser();if(current.data.user?.email?.toLowerCase()===command.email&&command.level!=="admin")throw new Error("You cannot downgrade your own access");
-   const r=command.level==="revoke"?await supabaseAdmin.from("admin_invitations").delete().eq("email",command.email):await supabaseAdmin.from("admin_invitations").upsert({email:command.email,access_level:command.level});assertResult(r);
-   // Verified users are resolved in a restricted database function, never by exposing the auth directory.
-   const apply=await supabaseAdmin.rpc("apply_agency_invitation",{target_email:command.email});assertResult(apply);
-   const log=await supabaseAdmin.from("agency_activity").insert({actor_id:userId,action:command.level,entity:"administrator",entity_id:command.email});assertResult(log);break;
-  }
   case "orderFileDelete":{if(!canManageAdmins(level))throw new Error("Full administrator access required");const r=await client.from("payment_orders").select("material_paths").eq("id",command.id).single();assertResult(r);if(!r.data)throw new Error("Order not found");const {supabaseAdmin}=await import("@/integrations/supabase/client.server");if(r.data.material_paths.length){const removed=await supabaseAdmin.storage.from("project-materials").remove(r.data.material_paths);assertResult(removed);}const updated=await supabaseAdmin.from("payment_orders").update({material_paths:[]}).eq("id",command.id);assertResult(updated);const log=await supabaseAdmin.from("agency_activity").insert({actor_id:userId,action:"DELETE_FILES",entity:"payment_orders",entity_id:command.id});assertResult(log);break;}
   case "fileDelete":{if(!canManageAdmins(level))throw new Error("Full administrator access required");const r=await client.from("agency_media").select("bucket,path").eq("id",command.id).single();assertResult(r);if(!r.data)throw new Error("File not found");const del=await client.storage.from(r.data.bucket).remove([r.data.path]);assertResult(del);const removed=await client.from("agency_media").delete().eq("id",command.id);assertResult(removed);break;}
   case "fileFolder": {const r=await client.from("agency_media").update({folder:command.folder}).eq("id",command.id);assertResult(r);break;}
