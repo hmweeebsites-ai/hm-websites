@@ -85,6 +85,13 @@
       "when": 1798656732988,
       "tag": "0011_trusted_server_access",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798657129753,
+      "tag": "0012_storage_read_server_only",
+      "breakpoints": true
     }
   ]
 }
